@@ -413,7 +413,7 @@ async function createAdminService(data: any) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) { const err = await res.json(); throw new Error(err.error ?? E.CREATE_SERVICE_FAILED); }
+  if (!res.ok) { const err = await res.json(); throw new Error(typeof err.error === 'string' ? err.error : E.CREATE_SERVICE_FAILED); }
   return res.json();
 }
 
@@ -423,13 +423,13 @@ async function updateAdminService(id: string, data: any) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) { const err = await res.json(); throw new Error(err.error ?? E.UPDATE_SERVICE_FAILED); }
+  if (!res.ok) { const err = await res.json(); throw new Error(typeof err.error === 'string' ? err.error : E.UPDATE_SERVICE_FAILED); }
   return res.json();
 }
 
 async function deleteAdminService(id: string) {
   const res = await fetch(`/api/admin/services/${id}`, { method: 'DELETE' });
-  if (!res.ok) { const err = await res.json(); throw new Error(err.error ?? E.DELETE_SERVICE_FAILED); }
+  if (!res.ok) { const err = await res.json(); throw new Error(typeof err.error === 'string' ? err.error : E.DELETE_SERVICE_FAILED); }
   return res.json();
 }
 
@@ -496,7 +496,7 @@ async function createAdminCategory(data: any) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) { const err = await res.json(); throw new Error(err.error ?? E.CREATE_CATEGORY_FAILED); }
+  if (!res.ok) { const err = await res.json(); throw new Error(typeof err.error === 'string' ? err.error : E.CREATE_CATEGORY_FAILED); }
   return res.json();
 }
 
@@ -506,13 +506,13 @@ async function updateAdminCategory(id: string, data: any) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) { const err = await res.json(); throw new Error(err.error ?? E.UPDATE_CATEGORY_FAILED); }
+  if (!res.ok) { const err = await res.json(); throw new Error(typeof err.error === 'string' ? err.error : E.UPDATE_CATEGORY_FAILED); }
   return res.json();
 }
 
 async function deleteAdminCategory(id: string) {
   const res = await fetch(`/api/admin/categories/${id}`, { method: 'DELETE' });
-  if (!res.ok) { const err = await res.json(); throw new Error(err.error ?? E.DELETE_CATEGORY_FAILED); }
+  if (!res.ok) { const err = await res.json(); throw new Error(typeof err.error === 'string' ? err.error : E.DELETE_CATEGORY_FAILED); }
   return res.json();
 }
 

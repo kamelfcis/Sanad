@@ -231,10 +231,21 @@
       "nameEn": "الاسم (إنجليزي)",
       "slug": "المعرّف",
       "description": "الوصف",
-      "icon": "الأيقونة (رمز تعبيري أو اسم)",
+      "icon": "أيقونة التصنيف",
       "update": "تحديث",
-      "create": "إنشاء"
-    }
+      "create": "إنشاء",
+      "upload": "رفع صورة",
+      "preset": "أيقونات جاهزة",
+      "iconSearch": "ابحث عن أيقونة",
+      "iconPreview": "معاينة",
+      "uploadHint": "اختر صورة بحجم أقصاه ١ ميجابايت",
+      "uploading": "جارٍ رفع الصورة…",
+      "removeIcon": "إزالة الأيقونة",
+      "invalidImage": "اختر صورة PNG أو JPEG أو WebP أو SVG بحجم لا يتجاوز ١ ميجابايت.",
+      "uploadFailed": "تعذر رفع الصورة. حاول مرة أخرى."
+    },
+    "created": "تمت إضافة التصنيف",
+    "updated": "تم تعديل التصنيف"
   },
   "services": {
     "title": "الخدمات",
@@ -244,7 +255,8 @@
     "new": "خدمة جديدة",
     "empty": {
       "title": "لا توجد خدمات",
-      "subtitle": "أنشئ أول خدمة للبدء."
+      "subtitle": "أنشئ أول خدمة للبدء.",
+      "filtered": "لا توجد خدمات تطابق هذه الفلاتر."
     },
     "deleteConfirm": "حذف هذه الخدمة؟",
     "form": {
@@ -261,7 +273,25 @@
       "estimate": "تقديري",
       "update": "تحديث",
       "create": "إنشاء"
-    }
+    },
+    "filters": {
+      "advanced": "فلاتر متقدمة",
+      "reset": "مسح الفلاتر",
+      "category": "التصنيف",
+      "categoryAll": "كل التصنيفات",
+      "status": "الحالة",
+      "statusAll": "كل الحالات",
+      "statusActive": "نشط",
+      "statusInactive": "غير نشط",
+      "priceType": "نوع السعر",
+      "priceTypeAll": "كل أنواع الأسعار"
+    },
+    "card": {
+      "subtitle": "خدمة"
+    },
+    "searchPlaceholder": "ابحث عن خدمة",
+    "created": "تمت إضافة الخدمة",
+    "updated": "تم تعديل الخدمة"
   },
   "reviews": {
     "title": "إدارة التقييمات",
@@ -449,7 +479,16 @@
     "next": "التالي",
     "pageOf": "صفحة {{page}} من {{totalPages}} ({{total}} إجمالي)",
     "active": "نشط",
-    "confirm": "تأكيد"
+    "confirm": "تأكيد",
+    "inactive": "غير نشط",
+    "rowsPerPage": "صفوف لكل صفحة",
+    "pagination": "تصفح الصفحات",
+    "first": "الصفحة الأولى",
+    "goToPage": "انتقل إلى صفحة {{page}}",
+    "last": "الصفحة الأخيرة",
+    "removed": "تم إيقاف العناصر المحددة",
+    "tableView": "جدول",
+    "cardsView": "بطاقات"
   },
   "tables": {
     "service": "الخدمة",

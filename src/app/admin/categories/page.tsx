@@ -9,6 +9,8 @@ import {
   useAdminUpdateCategory,
   useAdminDeleteCategory,
 } from '@/hooks/use-admin';
+import { toast } from '@/hooks/use-toast';
+import { translateAdminError } from '@/lib/i18n/admin/translate-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -156,6 +158,7 @@ function CategoryAdminCard({
   selectDisabled: boolean;
 }) {
   const iconType = resolveCategoryIconType(category.icon, category.icon_type);
+  const { locale } = useAdminT();
 
   return (
     <div data-testid={`category-card-${category.slug}`}>
@@ -168,8 +171,8 @@ function CategoryAdminCard({
       />
 
       <AdminEntityCardHeader
-        title={<span dir="auto">{category.name_ar}</span>}
-        subtitle={category.name_en}
+        title={<span dir="auto">{locale === 'ar' ? category.name_ar : category.name_en}</span>}
+        subtitle={locale === 'ar' ? category.name_en : category.name_ar}
         avatar={
           <CategoryIconDisplay
             icon={category.icon}
@@ -230,7 +233,7 @@ interface CategoryFormState {
 export default function AdminCategoriesPage() {
   const { t, dir } = useAdminT();
   const { page, limit, setPage, setLimit } = useAdminListPagination();
-  const { data, isLoading } = useAdminCategories(page, limit);
+  const { data, isLoading, error } = useAdminCategories(page, limit);
   const categories = asAdminListItems(data, 'categories');
   const createCategory = useAdminCreateCategory();
   const updateCategory = useAdminUpdateCategory();
@@ -239,11 +242,13 @@ export default function AdminCategoriesPage() {
 
   const selection = useAdminTableSelection(categories ?? [], `${page}|${limit}`);
   const bulkDelete = useAdminBulkDelete({
-    subject: 'categories',
+    subject: t('categories.title'),
+    successMessage: t('common.removed'),
     deleteOne: (id) => deleteCategory.mutateAsync(id),
     onSettled: ({ failed }) => selection.replace(failed),
   });
 
+  const [uploading, setUploading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<CategoryFormState>({
@@ -264,26 +269,36 @@ export default function AdminCategoriesPage() {
       icon: 'snowflake',
       icon_type: 'preset',
     });
+    setUploading(false);
     setEditingId(null);
     setShowForm(false);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploading) return;
     const payload = {
       ...form,
       description: form.description || null,
       icon: form.icon || null,
     };
 
+    const feedback = {
+      onSuccess: () => {
+        toast({ title: t(editingId ? 'categories.updated' : 'categories.created'), variant: 'success' });
+        resetForm();
+      },
+      onError: (error: Error) => toast({ title: t('common.error'), description: translateAdminError(error.message, t), variant: 'destructive' }),
+    };
     if (editingId) {
-      updateCategory.mutate({ id: editingId, data: payload }, { onSuccess: resetForm });
+      updateCategory.mutate({ id: editingId, data: payload }, feedback);
     } else {
-      createCategory.mutate(payload, { onSuccess: resetForm });
+      createCategory.mutate(payload, feedback);
     }
   };
 
   const startEdit = (c: any) => {
+    if (uploading) return;
     setForm({
       name_ar: c.name_ar,
       name_en: c.name_en,
@@ -302,7 +317,7 @@ export default function AdminCategoriesPage() {
         <CardTitle className="text-sm">
           {editingId ? t('categories.edit') : t('categories.new')}
         </CardTitle>
-        <Button variant="ghost" size="icon" onClick={resetForm} aria-label={t('common.cancel')}>
+        <Button variant="ghost" size="icon" onClick={resetForm} disabled={uploading} aria-label={t('common.cancel')}>
           <X className="h-4 w-4" />
         </Button>
       </CardHeader>
@@ -349,10 +364,10 @@ export default function AdminCategoriesPage() {
             />
           </div>
 
-          <CategoryIconPicker
+          <CategoryIconPicker key={editingId ?? 'new'} onUploading={setUploading}
             icon={form.icon}
             iconType={form.icon_type}
-            onChange={({ icon, iconType }) => setForm({ ...form, icon, icon_type: iconType })}
+            onChange={({ icon, iconType }) => setForm(current => ({ ...current, icon, icon_type: iconType }))}
             labels={{
               title: t('categories.form.icon'),
               preset: t('categories.form.preset'),
@@ -361,6 +376,8 @@ export default function AdminCategoriesPage() {
               preview: t('categories.form.iconPreview'),
               uploadHint: t('categories.form.uploadHint'),
               uploading: t('categories.form.uploading'),
+              invalidImage: t('categories.form.invalidImage'),
+              uploadFailed: t('categories.form.uploadFailed'),
               remove: t('categories.form.removeIcon'),
             }}
           />
@@ -368,7 +385,7 @@ export default function AdminCategoriesPage() {
           <Button
             type="submit"
             data-testid="category-submit"
-            disabled={createCategory.isPending || updateCategory.isPending}
+            disabled={uploading || createCategory.isPending || updateCategory.isPending}
           >
             {editingId ? t('categories.form.update') : t('categories.form.create')}{' '}
             {t('categories.title')}
@@ -398,6 +415,7 @@ export default function AdminCategoriesPage() {
         </Button>
       }
       beforeContent={categoryForm}
+      error={error ? translateAdminError(error.message, t) : null}
       isLoading={isLoading}
       isEmpty={!categories?.length}
       empty={<AdminEmptyState icon={FolderTree} title={t('categories.empty')} />}

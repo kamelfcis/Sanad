@@ -41,7 +41,7 @@ export async function PATCH(
     .single();
 
   if (!error && existing?.icon_type === 'upload' && existing.icon) {
-    const nextIcon = parsed.data.icon ?? existing.icon;
+    const nextIcon = parsed.data.icon === undefined ? existing.icon : parsed.data.icon;
     const nextType = parsed.data.icon_type ?? existing.icon_type;
     if (nextType !== 'upload' || nextIcon !== existing.icon) {
       await deleteCategoryIconByUrl(existing.icon);
@@ -79,12 +79,15 @@ export async function DELETE(
   const admin = await requireAdmin(supabase, auth.user);
   if ('response' in admin) return admin.response;
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('service_categories')
     .update({ is_active: false })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id')
+    .maybeSingle();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (!data) return NextResponse.json({ error: 'Record not found' }, { status: 404 });
 
   await supabase.from('audit_logs').insert({
     admin_id: auth.user.id,

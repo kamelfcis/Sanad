@@ -7,6 +7,7 @@ import { MAX_REGISTRATION_UPLOAD_BYTES } from '@/lib/validations/registration-up
 import { uploadKycFileForUser, uploadProfilePhotoForUser } from '@/lib/storage/upload';
 import {
   upsertTechnicianRegistration,
+  validateTechnicianServices,
   type TechnicianRegistrationData,
 } from '@/lib/technician/register-profile';
 
@@ -44,6 +45,8 @@ export async function POST(request: NextRequest) {
     phone: String(formData.get('phone') ?? ''),
     password: String(formData.get('password') ?? ''),
     nationalId: String(formData.get('nationalId') ?? ''),
+    categoryId: String(formData.get('categoryId') ?? ''),
+    serviceIds: formData.getAll('serviceIds').map(String),
     specialty: String(formData.get('specialty') ?? ''),
     providerRole: String(formData.get('providerRole') ?? ''),
     contractorKind: String(formData.get('contractorKind') ?? ''),
@@ -94,6 +97,11 @@ export async function POST(request: NextRequest) {
   const data = parsed.data;
   const email = phoneToTechnicianEmail(data.phone);
   const supabase = createServiceRoleClient();
+
+  if (data.providerRole === 'technician') {
+    const invalid = await validateTechnicianServices(supabase, data.categoryId!, data.serviceIds!);
+    if (invalid) return NextResponse.json({ error: invalid.error }, { status: invalid.status });
+  }
 
   const { data: existingProfile } = await supabase
     .from('profiles')
@@ -153,6 +161,7 @@ export async function POST(request: NextRequest) {
     phone: data.phone,
     nationalId: data.nationalId,
     specialty: data.specialty,
+    serviceIds: data.serviceIds,
     providerRole: data.providerRole as TechnicianRegistrationData['providerRole'],
     contractorKind: data.contractorKind as TechnicianRegistrationData['contractorKind'],
     capacityTier: data.capacityTier as TechnicianRegistrationData['capacityTier'],

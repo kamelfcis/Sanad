@@ -7,16 +7,12 @@ import {
   PROVIDER_ROLES,
   SPECIALIST_CONTRACTOR_SPECIALTIES,
   TEAM_SIZES,
-  TECHNICIAN_SPECIALTIES,
-  TECHNICIAN_TRADE_SPECIALTIES,
 } from '@/lib/constants/technician-registration';
 
-const specialtyValues = TECHNICIAN_SPECIALTIES.map((s) => s.value) as [string, ...string[]];
 const governorateValues = [...EGYPT_GOVERNORATES] as [string, ...string[]];
 const contractorKindValues = CONTRACTOR_KINDS.map((s) => s.value) as [string, ...string[]];
 const capacityTierValues = CAPACITY_TIERS.map((s) => s.value) as [string, ...string[]];
 const providerRoleValues = PROVIDER_ROLES.map((s) => s.value) as [string, ...string[]];
-const tradeValues = new Set<string>(TECHNICIAN_TRADE_SPECIALTIES.map((item) => item.value));
 const specialistValues = new Set<string>(SPECIALIST_CONTRACTOR_SPECIALTIES.map((item) => item.value));
 
 const egyptianPhoneSchema = z
@@ -64,10 +60,9 @@ const technicianRegisterFields = z.object({
     contractorKind: optionalEnum(contractorKindValues, 'اختر نوع المقاول'),
     capacityTier: optionalEnum(capacityTierValues, 'اختر السعة الحالية'),
     teamSize: optionalTeamSize,
-    specialty: z.enum(specialtyValues, {
-      required_error: 'اختر التخصص',
-      invalid_type_error: 'اختر التخصص',
-    }),
+    specialty: z.string().default(''),
+    categoryId: z.string().optional(),
+    serviceIds: z.array(z.string().uuid('الخدمة المختارة غير صالحة')).optional(),
     yearsExperience: z.coerce
       .number()
       .int('سنين الخبرة يجب أن تكون رقم صحيح')
@@ -91,12 +86,11 @@ function refineTechnicianRegistration(
   ctx: z.RefinementCtx,
 ) {
     if (data.providerRole === 'technician') {
-      if (!tradeValues.has(data.specialty)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'اختر تخصص الفني',
-          path: ['specialty'],
-        });
+      if (!z.string().uuid().safeParse(data.categoryId).success) {
+        ctx.addIssue({ code: 'custom', path: ['categoryId'], message: 'اختر التصنيف الرئيسي' });
+      }
+      if (!data.serviceIds?.length || new Set(data.serviceIds).size !== data.serviceIds.length) {
+        ctx.addIssue({ code: 'custom', path: ['serviceIds'], message: 'اختر خدمة واحدة على الأقل من التصنيف' });
       }
       return;
     }

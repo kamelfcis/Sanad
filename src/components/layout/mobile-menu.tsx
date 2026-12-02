@@ -13,31 +13,32 @@ import {
   Home,
   LogIn,
   UserPlus,
-  Globe,
   Star,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/auth-store';
+import { useDashboardLocale } from '@/lib/i18n/dashboard-locale';
+import { LanguageControl } from '@/components/layout/language-control';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { UserNav } from '@/components/shared/user-nav';
 
 const categories = [
-  { icon: Zap, name: 'كهرباء', href: '/services?specialty=electrical', color: '#FF6B00' },
-  { icon: Wrench, name: 'سباكة', href: '/services?specialty=plumbing', color: '#194E5B' },
-  { icon: Wind, name: 'تكييف', href: '/services?specialty=ac-repair', color: '#FF8A34' },
-  { icon: Hammer, name: 'نجارة', href: '/services?specialty=carpentry', color: '#10B981' },
-  { icon: PaintBucket, name: 'دهان', href: '/services?specialty=painting', color: '#8B5CF6' },
-  { icon: Home, name: 'صيانة منزلية', href: '/services?specialty=general-maintenance', color: '#EF4444' },
+  { icon: Zap, name: 'كهرباء', en: 'Electrical', href: '/services?specialty=electrical', color: '#FF6B00' },
+  { icon: Wrench, name: 'سباكة', en: 'Plumbing', href: '/services?specialty=plumbing', color: '#194E5B' },
+  { icon: Wind, name: 'تكييف', en: 'Air conditioning', href: '/services?specialty=ac-repair', color: '#FF8A34' },
+  { icon: Hammer, name: 'نجارة', en: 'Carpentry', href: '/services?specialty=carpentry', color: '#10B981' },
+  { icon: PaintBucket, name: 'دهان', en: 'Painting', href: '/services?specialty=painting', color: '#8B5CF6' },
+  { icon: Home, name: 'صيانة منزلية', en: 'Home maintenance', href: '/services?specialty=general-maintenance', color: '#EF4444' },
 ];
 
 const links = [
-  { label: 'الرئيسية', href: '/' },
-  { label: 'الخدمات', href: '/services' },
-  { label: 'كيف يعمل', href: '#how-it-works' },
-  { label: 'الفنيين', href: '/technician' },
-  { label: 'التقييمات', href: '#reviews' },
-  { label: 'الأسئلة الشائعة', href: '#faq' },
-  { label: 'تواصل معنا', href: '#contact' },
+  { label: 'الرئيسية', en: 'Home', href: '/' },
+  { label: 'الخدمات', en: 'Services', href: '/services' },
+  { label: 'كيف يعمل', en: 'How it works', href: '#how-it-works' },
+  { label: 'الفنيين', en: 'Providers', href: '/technician' },
+  { label: 'التقييمات', en: 'Reviews', href: '#reviews' },
+  { label: 'الأسئلة الشائعة', en: 'FAQ', href: '#faq' },
+  { label: 'تواصل معنا', en: 'Contact us', href: '#contact' },
 ];
 
 interface MobileMenuProps {
@@ -46,6 +47,8 @@ interface MobileMenuProps {
 }
 
 export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
+  const { locale, setLocale, dir } = useDashboardLocale();
+  const en = locale === 'en';
   const pathname = usePathname();
   const { profile } = useAuthStore();
 
@@ -69,9 +72,10 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 350 }}
             className="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-r border-border bg-background shadow-2xl xl:hidden"
+            lang={locale} dir={dir}
             role="dialog"
             aria-modal="true"
-            aria-label="قائمة التنقل"
+            aria-label={en ? 'Navigation' : 'قائمة التنقل'}
           >
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <Link href="/" onClick={onClose} className="flex shrink-0 items-center gap-2.5">
@@ -84,17 +88,11 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                 </div>
               </Link>
               <div className="flex shrink-0 items-center gap-1">
+                <LanguageControl locale={locale} onChange={setLocale} />
+                <ThemeToggle locale={locale} />
                 <button
                   type="button"
-                  aria-label="تغيير اللغة إلى الإنجليزية"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-muted hover:text-text-primary"
-                >
-                  <Globe className="h-4 w-4" />
-                </button>
-                <ThemeToggle />
-                <button
-                  type="button"
-                  aria-label="إغلاق القائمة"
+                  aria-label={en ? 'Close menu' : 'إغلاق القائمة'}
                   onClick={onClose}
                   className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-muted hover:text-text-primary"
                 >
@@ -122,7 +120,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                       className="h-11 w-full justify-center gap-2 border-border font-semibold text-text-primary hover:bg-muted"
                     >
                       <LogIn className="h-4 w-4" />
-                      تسجيل الدخول
+                      {en ? 'Sign in' : 'تسجيل الدخول'}
                     </Button>
                   </Link>
                   <Link href="/auth/register" onClick={onClose}>
@@ -131,7 +129,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                       className="h-11 w-full justify-center gap-2 font-semibold text-text-secondary hover:bg-muted hover:text-primary"
                     >
                       <UserPlus className="h-4 w-4" />
-                      إنشاء حساب
+                      {en ? 'Create account' : 'إنشاء حساب'}
                     </Button>
                   </Link>
                 </div>
@@ -139,7 +137,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
             </div>
 
             <div className="flex-1 overflow-y-auto px-5 py-4">
-              <nav aria-label="روابط الصفحة" className="space-y-0.5">
+              <nav aria-label={en ? 'Page links' : 'روابط الصفحة'} className="space-y-0.5">
                 {links.map((link) => {
                   const active =
                     link.href.startsWith('#')
@@ -159,7 +157,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                       )}
                       style={{ fontFamily: 'var(--font-heading)' }}
                     >
-                      {link.label}
+                      {en ? link.en : link.label}
                     </Link>
                   );
                 })}
@@ -167,12 +165,12 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
 
               <div className="mt-8">
                 <h3 className="mb-3 px-4 text-[11px] font-bold uppercase tracking-[0.15em] text-text-muted">
-                  الخدمات
+                  {en ? 'Services' : 'الخدمات'}
                 </h3>
                 <div className="space-y-0.5">
                   {categories.map((cat) => (
                     <Link
-                      key={cat.name}
+                      key={cat.href}
                       href={cat.href}
                       onClick={onClose}
                       className="flex items-center gap-3 rounded-xl px-4 py-3.5 transition-colors hover:bg-muted"
@@ -183,7 +181,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                       >
                         <cat.icon className="h-4 w-4" style={{ color: cat.color }} />
                       </div>
-                      <span className="text-sm font-semibold text-text-primary">{cat.name}</span>
+                      <span className="text-sm font-semibold text-text-primary">{en ? cat.en : cat.name}</span>
                     </Link>
                   ))}
                 </div>
@@ -195,12 +193,12 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                 <Star className="h-3.5 w-3.5 shrink-0 fill-warning text-warning" />
                 <span className="text-xs font-bold text-text-secondary">
                   4.9
-                  <span className="font-medium text-text-muted"> (2k+ تقييم)</span>
+                  <span className="font-medium text-text-muted">{en ? ' (2k+ reviews)' : ' (2k+ تقييم)'}</span>
                 </span>
               </div>
               <Link href={bookHref} onClick={onClose}>
                 <Button className="h-12 w-full bg-gradient-to-br from-primary to-accent text-base font-bold text-primary-foreground shadow-sm transition-all duration-200 hover:shadow-md hover:shadow-primary/20 active:scale-[0.98]">
-                  احجز خدمة
+                  {en ? 'Book a service' : 'احجز خدمة'}
                 </Button>
               </Link>
             </div>

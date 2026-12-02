@@ -231,10 +231,21 @@
       "nameEn": "Name (English)",
       "slug": "Slug",
       "description": "Description",
-      "icon": "Icon (emoji or icon name)",
+      "icon": "Category icon",
       "update": "Update",
-      "create": "Create"
-    }
+      "create": "Create",
+      "upload": "Upload image",
+      "preset": "Preset icons",
+      "iconSearch": "Search icons",
+      "iconPreview": "Preview",
+      "uploadHint": "Choose an image up to 1 MB",
+      "uploading": "Uploading…",
+      "removeIcon": "Remove icon",
+      "invalidImage": "Choose a PNG, JPEG, WebP or SVG image up to 1 MB.",
+      "uploadFailed": "Image upload failed. Please try again."
+    },
+    "created": "Category added",
+    "updated": "Category updated"
   },
   "services": {
     "title": "Services",
@@ -244,7 +255,8 @@
     "new": "New Service",
     "empty": {
       "title": "No services",
-      "subtitle": "Create your first service to get started."
+      "subtitle": "Create your first service to get started.",
+      "filtered": "No services match these filters."
     },
     "deleteConfirm": "Delete this service?",
     "form": {
@@ -261,7 +273,25 @@
       "estimate": "Estimate",
       "update": "Update",
       "create": "Create"
-    }
+    },
+    "filters": {
+      "advanced": "Advanced filters",
+      "reset": "Reset filters",
+      "category": "Category",
+      "categoryAll": "All categories",
+      "status": "Status",
+      "statusAll": "All statuses",
+      "statusActive": "Active",
+      "statusInactive": "Inactive",
+      "priceType": "Pricing",
+      "priceTypeAll": "All pricing types"
+    },
+    "card": {
+      "subtitle": "Service"
+    },
+    "searchPlaceholder": "Search services",
+    "created": "Service added",
+    "updated": "Service updated"
   },
   "reviews": {
     "title": "Review Moderation",
@@ -449,7 +479,16 @@
     "next": "Next",
     "pageOf": "Page {{page}} of {{totalPages}} ({{total}} total)",
     "active": "Active",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "inactive": "Inactive",
+    "rowsPerPage": "Rows per page",
+    "pagination": "Pagination",
+    "first": "First page",
+    "goToPage": "Go to page {{page}}",
+    "last": "Last page",
+    "removed": "Selected items deactivated",
+    "tableView": "Table",
+    "cardsView": "Cards"
   },
   "tables": {
     "service": "Service",

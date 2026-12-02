@@ -10,7 +10,7 @@ export const createCategorySchema = z.object({
   name_en: z.string().min(1, 'English name is required').max(100),
   slug: slugSchema,
   description: z.string().max(1000).optional().nullable(),
-  icon: z.string().max(50).optional().nullable(),
+  icon: z.string().max(2048).optional().nullable(),
   icon_type: z.string().max(50).optional().nullable(),
   is_active: z.boolean().optional().default(true),
 });

@@ -8,20 +8,22 @@ import { useAuthStore } from '@/store/auth-store';
 import { NavLink } from '@/components/layout/nav-link';
 import { MegaMenu } from '@/components/layout/mega-menu';
 import { MobileMenu } from '@/components/layout/mobile-menu';
+import { useDashboardLocale } from '@/lib/i18n/dashboard-locale';
+import { LanguageControl } from '@/components/layout/language-control';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { UserNav } from '@/components/shared/user-nav';
 import { Button } from '@/components/ui/button';
 import { NotificationBell } from '@/components/notifications/notification-bell';
-import { Wrench, Star, Menu, Globe } from 'lucide-react';
+import { Wrench, Star, Menu } from 'lucide-react';
 
 const navItems = [
-  { label: 'الرئيسية', href: '/', hasMega: false },
-  { label: 'الخدمات', href: '/services', hasMega: true },
-  { label: 'كيف يعمل', href: '#how-it-works', hasMega: false },
-  { label: 'الفنيين', href: '/technician', hasMega: false },
-  { label: 'التقييمات', href: '#reviews', hasMega: false },
-  { label: 'الأسئلة الشائعة', href: '#faq', hasMega: false },
-  { label: 'تواصل معنا', href: '#contact', hasMega: false },
+  { label: 'الرئيسية', en: 'Home', href: '/', hasMega: false },
+  { label: 'الخدمات', en: 'Services', href: '/services', hasMega: true },
+  { label: 'كيف يعمل', en: 'How it works', href: '#how-it-works', hasMega: false },
+  { label: 'الفنيين', en: 'Providers', href: '/technician', hasMega: false },
+  { label: 'التقييمات', en: 'Reviews', href: '#reviews', hasMega: false },
+  { label: 'الأسئلة الشائعة', en: 'FAQ', href: '#faq', hasMega: false },
+  { label: 'تواصل معنا', en: 'Contact us', href: '#contact', hasMega: false },
 ];
 
 function subscribeToHash(onStoreChange: () => void) {
@@ -38,6 +40,8 @@ function getServerHashSnapshot() {
 }
 
 export function Navbar({ overHero = false }: { overHero?: boolean }) {
+  const { locale, setLocale, dir } = useDashboardLocale();
+  const en = locale === 'en';
   const pathname = usePathname();
   const { profile } = useAuthStore();
   const [scrolled, setScrolled] = useState(false);
@@ -77,6 +81,7 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
   return (
     <>
       <header
+        lang={locale} dir={dir}
         ref={headerRef}
         className={cn(
           'fixed inset-x-0 top-0 z-50 transition-all duration-300',
@@ -122,7 +127,7 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
 
           {/* Desktop navigation — center column, xl+ only */}
           <nav
-            aria-label="التنقل الرئيسي"
+            aria-label={en ? 'Main navigation' : 'التنقل الرئيسي'}
             className="hidden min-w-0 items-center justify-center px-1 xl:flex xl:px-3"
           >
             <div className="flex max-w-full items-center justify-center gap-x-2 2xl:gap-x-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -138,7 +143,7 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
                     isActive={isActive(item.href)}
                     className={lightOnHero && !isActive(item.href) ? 'text-white/85 hover:text-white' : undefined}
                   >
-                    {item.label}
+                    {en ? item.en : item.label}
                   </NavLink>
                   {item.hasMega && (
                     <div onMouseEnter={handleMegaEnter} onMouseLeave={handleMegaLeave}>
@@ -152,22 +157,10 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
 
           {/* Actions — end column (left in RTL) */}
           <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-1.5 md:gap-2">
-            <button
-              type="button"
-              aria-label="تغيير اللغة إلى الإنجليزية"
-              className={cn(
-                'flex shrink-0 items-center gap-1 rounded-lg px-2 py-2 text-sm font-semibold transition-all duration-200 md:px-3',
-                lightOnHero
-                  ? 'text-white/85 hover:bg-white/10 hover:text-white'
-                  : 'text-text-secondary hover:bg-muted hover:text-text-primary',
-              )}
-            >
-              <Globe className="h-4 w-4 shrink-0" aria-hidden />
-              <span className="hidden sm:inline">EN</span>
-            </button>
+            <LanguageControl locale={locale} onChange={setLocale} />
 
             <div className="hidden sm:block">
-              <ThemeToggle />
+              <ThemeToggle locale={locale} />
             </div>
 
             {profile && (
@@ -192,8 +185,8 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
                         : 'text-text-secondary hover:bg-muted hover:text-primary',
                     )}
                   >
-                    <span className="hidden xl:inline">تسجيل الدخول</span>
-                    <span className="xl:hidden">دخول</span>
+                    <span className="hidden xl:inline">{en ? 'Sign in' : 'تسجيل الدخول'}</span>
+                    <span className="xl:hidden">{en ? 'Sign in' : 'دخول'}</span>
                   </Button>
                 </Link>
                 <Link href="/auth/register" className="hidden xl:block">
@@ -206,7 +199,7 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
                         : 'border-border text-text-primary hover:bg-muted',
                     )}
                   >
-                    إنشاء حساب
+                    {en ? 'Create account' : 'إنشاء حساب'}
                   </Button>
                 </Link>
               </div>
@@ -214,7 +207,7 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
 
             <Link href={bookHref}>
               <Button className="relative h-9 shrink-0 overflow-hidden bg-gradient-to-br from-primary to-accent px-3 text-sm font-bold text-primary-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-primary/20 active:scale-[0.97] sm:px-4 md:h-10 md:px-5">
-                <span className="whitespace-nowrap">احجز خدمة</span>
+                <span className="whitespace-nowrap">{en ? 'Book a service' : 'احجز خدمة'}</span>
               </Button>
             </Link>
 
@@ -228,7 +221,7 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
 
             <button
               type="button"
-              aria-label="فتح القائمة"
+              aria-label={en ? 'Open menu' : 'فتح القائمة'}
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen(true)}
               className={cn(

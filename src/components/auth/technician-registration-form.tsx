@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
@@ -18,7 +19,6 @@ import {
   SPECIALIST_CONTRACTOR_SPECIALTIES,
   TEAM_SIZES,
   TECHNICIAN_SPECIALTIES,
-  TECHNICIAN_TRADE_SPECIALTIES,
   teamSizeLabel,
   phoneToTechnicianEmail,
 } from '@/lib/constants/technician-registration';
@@ -43,6 +43,8 @@ import { useAuthStore } from '@/store/auth-store';
 import { Loader2, ArrowRight } from 'lucide-react';
 import { gradients } from '@/lib/design-system';
 import { MAX_REGISTRATION_FORM_TOTAL_BYTES } from '@/lib/validations/registration-upload';
+
+type CatalogCategory = { id: string; name_ar: string; services: { id: string; name_ar: string }[] };
 
 type Mode = 'signup' | 'complete';
 type InitialPaymentChoice = 'now' | 'later';
@@ -91,7 +93,9 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
       contractorKind: 'specialist',
       capacityTier: 'low',
       teamSize: 5,
-      specialty: '' as TechnicianRegisterInput['specialty'],
+      specialty: '',
+      categoryId: '',
+      serviceIds: [],
       governorate: '' as TechnicianRegisterInput['governorate'],
       area: '',
       workingHours: '',
@@ -112,9 +116,18 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
 
   const contractorKind = useWatch({ control, name: 'contractorKind' });
   const isContractor = lockedRole === 'contractor';
-  const specialtyOptions = !isContractor
-    ? TECHNICIAN_TRADE_SPECIALTIES
-    : contractorKind === 'integrated'
+  const categoryId = useWatch({ control, name: 'categoryId' });
+  const catalog = useQuery<CatalogCategory[]>({
+    queryKey: ['registration-catalog'],
+    enabled: !isContractor,
+    queryFn: async () => {
+      const response = await fetch('/api/services/registration-catalog', { cache: 'no-store' });
+      if (!response.ok) throw new Error('تعذر تحميل التصنيفات والخدمات');
+      return response.json();
+    },
+  });
+  const category = catalog.data?.find((item) => item.id === categoryId);
+  const specialtyOptions = contractorKind === 'integrated'
       ? TECHNICIAN_SPECIALTIES.filter((item) => item.value === 'general-contractor')
       : SPECIALIST_CONTRACTOR_SPECIALTIES;
 
@@ -155,7 +168,12 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
     formData.append('fullName', data.fullName);
     formData.append('phone', data.phone);
     formData.append('nationalId', data.nationalId);
-    formData.append('specialty', data.specialty);
+    if (lockedRole === 'contractor') {
+      formData.append('specialty', data.specialty);
+    } else {
+      formData.append('categoryId', data.categoryId ?? '');
+      data.serviceIds?.forEach((id) => formData.append('serviceIds', id));
+    }
     formData.append('providerRole', lockedRole);
     if (lockedRole === 'contractor') {
       if (data.contractorKind) formData.append('contractorKind', data.contractorKind);
@@ -228,7 +246,11 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
       });
 
       if (signInError) {
-        router.push(initialPaymentChoice === 'now' ? '/auth/login?next=%2Ftechnician%2Fsubscription%3Fstart%3D1' : '/auth/login');
+        router.push(
+          initialPaymentChoice === 'now'
+            ? '/auth/login?next=%2Ftechnician%2Fsubscription%3Fstart%3D1'
+            : '/auth/login',
+        );
         setIsSubmitting(false);
         return;
       }
@@ -246,7 +268,9 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
         if (newProfile) setProfile(newProfile);
       }
 
-      router.push(initialPaymentChoice === 'now' ? '/technician/subscription?start=1' : '/technician/jobs');
+      router.push(
+        initialPaymentChoice === 'now' ? '/technician/subscription?start=1' : '/technician/jobs',
+      );
       router.refresh();
     } catch {
       toast({
@@ -464,6 +488,7 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
             </>
           )}
 
+          {isContractor ? (
           <div className="space-y-2 sm:col-span-2">
             <Label>التخصص</Label>
             <Controller
@@ -488,6 +513,40 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
               <p className="text-xs text-destructive">{errors.specialty.message}</p>
             )}
           </div>
+          ) : (
+            <div className="space-y-3 sm:col-span-2">
+              <Label htmlFor="registration-category">التصنيف الرئيسي</Label>
+              <Controller name="categoryId" control={control} render={({ field }) => (
+                <Select value={field.value || ''} disabled={!catalog.data?.length} onValueChange={(id) => {
+                  field.onChange(id);
+                  setValue('serviceIds', [], { shouldDirty: true });
+                }}>
+                  <SelectTrigger id="registration-category"><SelectValue placeholder="اختر التصنيف الرئيسي" /></SelectTrigger>
+                  <SelectContent>{catalog.data?.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>{item.name_ar}</SelectItem>
+                  ))}</SelectContent>
+                </Select>
+              )} />
+              {catalog.isLoading && <p role="status">جارٍ تحميل التصنيفات…</p>}
+              {catalog.isError && <p role="alert">تعذر تحميل التصنيفات. <button type="button" className="underline" onClick={() => catalog.refetch()}>إعادة المحاولة</button></p>}
+              {catalog.isSuccess && !catalog.data.length && <p role="status">لا توجد خدمات متاحة للتسجيل حاليًا.</p>}
+              {errors.categoryId && <p className="text-xs text-destructive">{errors.categoryId.message}</p>}
+              {category && <fieldset className="space-y-2">
+                <legend className="mb-2 text-sm font-medium">الخدمات التي تقدمها (اختر واحدة أو أكثر)</legend>
+                <Controller name="serviceIds" control={control} render={({ field }) => (
+                  <div className="grid gap-2 sm:grid-cols-2">{category.services.map((service) => {
+                    const ids = field.value ?? [];
+                    return <label key={service.id} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
+                      <input type="checkbox" checked={ids.includes(service.id)} onChange={(event) =>
+                        field.onChange(event.target.checked ? [...ids, service.id] : ids.filter((id) => id !== service.id))}
+                      />{service.name_ar}
+                    </label>;
+                  })}</div>
+                )} />
+                {errors.serviceIds && <p className="text-xs text-destructive">{errors.serviceIds.message}</p>}
+              </fieldset>}
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="yearsExperience">سنين الخبرة</Label>

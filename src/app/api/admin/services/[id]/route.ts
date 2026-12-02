@@ -64,12 +64,15 @@ export async function DELETE(
   const admin = await requireAdmin(supabase, auth.user);
   if ('response' in admin) return admin.response;
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('services')
     .update({ is_active: false })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id')
+    .maybeSingle();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (!data) return NextResponse.json({ error: 'Record not found' }, { status: 404 });
 
   await supabase.from('audit_logs').insert({
     admin_id: auth.user.id,

@@ -25,8 +25,8 @@ export function AdminPageHeader({
         {eyebrow ? (
           <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#FF6B00]">{eyebrow}</p>
         ) : null}
-        <h1 className="text-3xl font-bold tracking-tight text-[#0F172A]">{title}</h1>
-        {subtitle ? <p className="mt-1 text-[#64748B]">{subtitle}</p> : null}
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">{title}</h1>
+        {subtitle ? <p className="mt-1 text-muted-foreground">{subtitle}</p> : null}
       </div>
       {actions}
     </div>
@@ -60,7 +60,7 @@ export function AdminSearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          'border-[#E2E8F0] bg-white shadow-sm focus-visible:ring-[#FF6B00]/30',
+          'border-border bg-card shadow-sm focus-visible:ring-[#FF6B00]/30',
           isRtl ? 'pr-9' : 'pl-9',
         )}
       />
@@ -88,7 +88,7 @@ export function AdminFilterPills({
             'shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
             value === f.value
               ? 'border-[#FF6B00] bg-[#FF6B00] text-white'
-              : 'border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#FF6B00]/50',
+              : 'border-border bg-card text-muted-foreground hover:border-[#FF6B00]/50',
           )}
         >
           {f.label}
@@ -108,13 +108,13 @@ export function AdminEmptyState({
   subtitle?: string;
 }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-[#E2E8F0] bg-white py-16 text-center shadow-sm">
+    <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-card py-16 text-center shadow-sm">
       <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#FF6B00]/10">
         <Icon className="h-7 w-7 text-[#FF6B00]" />
       </div>
       <div>
-        <h2 className="text-lg font-semibold text-[#0F172A]">{title}</h2>
-        {subtitle ? <p className="mt-1 text-sm text-[#64748B]">{subtitle}</p> : null}
+        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        {subtitle ? <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p> : null}
       </div>
     </div>
   );
@@ -138,7 +138,7 @@ export function AdminTableActionLink({
 }
 
 export const adminActionButtonClass =
-  'text-[#64748B] hover:bg-[#FF6B00]/10 hover:text-[#FF6B00]';
+  'text-muted-foreground hover:bg-[#FF6B00]/10 hover:text-[#FF6B00]';
 
 export const adminActionButtonDestructiveClass =
   'text-destructive hover:bg-destructive/10 hover:text-destructive';
@@ -153,21 +153,24 @@ export function AdminListViewToggle({
   value: 'table' | 'cards';
   onChange: (mode: 'table' | 'cards') => void;
 }) {
+  const { t } = useAdminT();
   return (
     <div className="inline-flex rounded-lg border border-border p-1">
       <button
         type="button"
         className={cn('rounded-md px-3 py-1 text-xs font-medium', value === 'table' && 'bg-primary text-white')}
+        aria-pressed={value === 'table'}
         onClick={() => onChange('table')}
       >
-        Table
+        {t('common.tableView')}
       </button>
       <button
         type="button"
         className={cn('rounded-md px-3 py-1 text-xs font-medium', value === 'cards' && 'bg-primary text-white')}
+        aria-pressed={value === 'cards'}
         onClick={() => onChange('cards')}
       >
-        Cards
+        {t('common.cardsView')}
       </button>
     </div>
   );
@@ -181,7 +184,7 @@ export function AdminEntityCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn('relative rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm', className)}>
+    <div className={cn('relative rounded-2xl border border-border bg-card p-4 shadow-sm', className)}>
       {children}
     </div>
   );
@@ -198,7 +201,7 @@ export function AdminEntityCardField({
 }) {
   return (
     <div className={className}>
-      <p className="text-xs font-medium text-[#64748B]">{label}</p>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <div className="mt-1 text-sm">{children}</div>
     </div>
   );
@@ -220,10 +223,10 @@ export function AdminEntityCardHeader({
       {avatar}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-semibold text-[#0F172A]">{title}</h3>
+          <h3 className="font-semibold text-foreground">{title}</h3>
           {badge}
         </div>
-        {subtitle ? <p className="text-sm text-[#64748B]">{subtitle}</p> : null}
+        {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
       </div>
     </div>
   );
@@ -348,7 +351,7 @@ export function AdminEntityCardInfoRow({
 }) {
   return (
     <div className={fullWidth ? 'sm:col-span-2' : undefined}>
-      <p className="text-xs text-[#64748B]">{label}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
       <div className="mt-0.5 text-sm">{children}</div>
     </div>
   );
@@ -362,7 +365,7 @@ export function AdminEntityCardInfoLtrValue({
   className?: string;
 }) {
   return (
-    <span dir="ltr" className={cn('font-mono text-sm text-[#64748B]', className)}>
+    <span dir="ltr" className={cn('font-mono text-sm text-muted-foreground', className)}>
       {children}
     </span>
   );
@@ -420,7 +423,7 @@ export function AdminAdvancedFiltersPanel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mb-4 rounded-xl border border-border bg-white p-4">
+    <div className="mb-4 rounded-xl border border-border bg-card p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="text-sm font-medium">
           {title}
@@ -448,7 +451,7 @@ export function AdminFilterField({
 }) {
   return (
     <div>
-      <label htmlFor={htmlFor} className="mb-1 block text-xs font-medium text-[#64748B]">
+      <label htmlFor={htmlFor} className="mb-1 block text-xs font-medium text-muted-foreground">
         {label}
       </label>
       {children}
@@ -473,8 +476,8 @@ export function AdminSectionHeader({
     <div className="mb-4 flex items-start gap-2">
       {Icon ? <Icon className="mt-0.5 h-5 w-5 text-[#FF6B00]" /> : null}
       <div>
-        <h2 className="text-lg font-semibold text-[#0F172A]">{title}</h2>
-        {description ? <p className="text-sm text-[#64748B]">{description}</p> : null}
+        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       </div>
     </div>
   );

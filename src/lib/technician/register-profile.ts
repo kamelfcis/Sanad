@@ -16,6 +16,7 @@ export type TechnicianRegistrationData = {
   phone: string;
   nationalId: string;
   specialty: string;
+  serviceIds?: string[];
   providerRole: ProviderRole;
   contractorKind?: ContractorKind;
   capacityTier?: CapacityTier;
@@ -52,6 +53,25 @@ export async function resolveServiceIdForSpecialty(
     .maybeSingle();
 
   return service?.id ?? null;
+}
+
+export async function validateTechnicianServices(
+  supabase: SupabaseClient,
+  categoryId: string,
+  serviceIds: string[],
+) {
+  const { data, error } = await supabase.from('services')
+    .select('id, service_categories!inner(id)')
+    .eq('category_id', categoryId)
+    .eq('service_categories.is_active', true)
+    .eq('is_active', true)
+    .in('id', serviceIds);
+
+  if (error) return { error: 'تعذر التحقق من الخدمات. حاول مرة أخرى.', status: 503 };
+  if (!serviceIds.length || data?.length !== serviceIds.length) {
+    return { error: 'بعض الخدمات لم تعد متاحة في هذا التصنيف. راجع اختيارك.', status: 400 };
+  }
+  return null;
 }
 
 export async function upsertTechnicianRegistration(
@@ -110,17 +130,20 @@ export async function upsertTechnicianRegistration(
 
   if (techProfileError) return { error: techProfileError.message };
 
-  const serviceId = await resolveServiceIdForSpecialty(supabase, data.specialty);
-  if (serviceId) {
-    await supabase.from('technician_skills').upsert(
-      {
+  const contractorService = isContractor ? await resolveServiceIdForSpecialty(supabase, data.specialty) : null;
+  const serviceIds = isContractor ? (contractorService ? [contractorService] : []) : data.serviceIds;
+  if (!isContractor && !serviceIds?.length) return { error: 'اختر الخدمات التي تقدمها' };
+  if (serviceIds?.length) {
+    const { error } = await supabase.from('technician_skills').upsert(
+      serviceIds.map((id) => ({
         technician_id: userId,
-        service_id: serviceId,
+        service_id: id,
         price_override: data.startingPrice,
         is_active: true,
-      },
+      })),
       { onConflict: 'technician_id,service_id' },
     );
+    if (error) return { error: error.message };
   }
 
   if (options?.notifyAdmin !== false) {

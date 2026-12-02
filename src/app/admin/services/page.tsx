@@ -10,6 +10,8 @@ import {
   useAdminDeleteService,
   useAdminCategoriesAll,
 } from '@/hooks/use-admin';
+import { toast } from '@/hooks/use-toast';
+import { translateAdminError } from '@/lib/i18n/admin/translate-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -81,7 +83,7 @@ function ServicePriceDisplay({
 }) {
   return (
     <>
-      {service.price ? formatCurrency(Number(service.price)) : t('common.dash')}
+      {service.price != null ? formatCurrency(Number(service.price)) : t('common.dash')}
       <span className="ms-1 text-xs text-[#64748B] dark:text-muted-foreground">/{priceTypeLabel(service.price_type)}</span>
     </>
   );
@@ -194,8 +196,8 @@ function ServiceCard({
       />
 
       <AdminEntityCardHeader
-        title={<span dir="auto">{service.name_ar}</span>}
-        subtitle={service.name_en ?? t('services.card.subtitle')}
+        title={<span dir="auto">{locale === 'ar' ? service.name_ar : service.name_en}</span>}
+        subtitle={(locale === 'ar' ? service.name_en : service.name_ar) ?? t('services.card.subtitle')}
         badge={
           <AdminEntityCardMetaPill variant={service.is_active ? 'success' : 'danger'}>
             {service.is_active ? t('common.active') : t('common.inactive')}
@@ -247,7 +249,7 @@ export default function AdminServicesPage() {
     hasActiveFilters,
     activeFilterCount,
   } = useAdminServicesFilters();
-  const { data, isLoading } = useAdminServices(page, limit, {
+  const { data, isLoading, error } = useAdminServices(page, limit, {
     search: filters.search || undefined,
     categoryId: filters.category_id || undefined,
     isActive: filters.is_active || undefined,
@@ -266,7 +268,8 @@ export default function AdminServicesPage() {
     `${page}|${limit}|${filters.search}|${filters.category_id}|${filters.is_active}|${filters.price_type}`,
   );
   const bulkDelete = useAdminBulkDelete({
-    subject: 'services',
+    subject: t('services.title'),
+    successMessage: t('common.removed'),
     deleteOne: (id) => deleteService.mutateAsync(id),
     onSettled: ({ failed }) => selection.replace(failed),
   });
@@ -303,10 +306,17 @@ export default function AdminServicesPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const data = { ...form, price: form.price ? Number(form.price) : null };
+    const feedback = {
+      onSuccess: () => {
+        toast({ title: t(editingId ? 'services.updated' : 'services.created'), variant: 'success' });
+        resetForm();
+      },
+      onError: (error: Error) => toast({ title: t('common.error'), description: translateAdminError(error.message, t), variant: 'destructive' }),
+    };
     if (editingId) {
-      updateService.mutate({ id: editingId, data }, { onSuccess: resetForm });
+      updateService.mutate({ id: editingId, data }, feedback);
     } else {
-      createService.mutate(data, { onSuccess: resetForm });
+      createService.mutate(data, feedback);
     }
   };
 
@@ -530,6 +540,7 @@ export default function AdminServicesPage() {
           className="max-w-md"
         />
       }
+      error={error ? translateAdminError(error.message, t) : null}
       isLoading={isLoading}
       isEmpty={!services?.length}
       empty={
@@ -590,7 +601,7 @@ export default function AdminServicesPage() {
                 </AdminPremiumTableCell>
                 <AdminPremiumTableCell className="text-[#64748B] dark:text-muted-foreground">{s.name_en}</AdminPremiumTableCell>
                 <AdminPremiumTableCell className="text-[#64748B] dark:text-muted-foreground">
-                  {s.service_categories?.name_en ?? t('common.dash')}
+                  {serviceCategoryName(s.service_categories, locale) || t('common.dash')}
                 </AdminPremiumTableCell>
                 <AdminPremiumTableCell className="text-[#0F172A] dark:text-foreground">
                   <ServicePriceDisplay service={s} priceTypeLabel={priceTypeLabel} t={t} formatCurrency={formatCurrency} />

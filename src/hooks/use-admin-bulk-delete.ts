@@ -8,6 +8,7 @@ import type { ModerationAction } from '@/components/admin/admin-moderation-dialo
 
 interface UseAdminBulkDeleteOptions {
   subject: string;
+  successMessage?: string;
   deleteOne: (id: string) => Promise<unknown>;
   onSettled?: (result: { failed: string[] }) => void;
   /** Kept for call-site parity; bulk delete always uses the confirm phrase dialog. */
@@ -16,6 +17,7 @@ interface UseAdminBulkDeleteOptions {
 
 export function useAdminBulkDelete({
   subject,
+  successMessage,
   deleteOne,
   onSettled,
 }: UseAdminBulkDeleteOptions) {
@@ -54,9 +56,9 @@ export function useAdminBulkDelete({
     setPendingIds(null);
     onSettled?.({ failed });
     if (failed.length === 0) {
-      toast({ title: t('common.delete') });
+      toast({ title: successMessage ?? t('common.delete'), variant: 'success' });
     }
-  }, [pendingIds, deleteOne, onSettled, t, toast]);
+  }, [pendingIds, deleteOne, onSettled, successMessage, t, toast]);
 
   const dialogProps = useMemo(() => {
     const count = pendingIds?.length ?? 0;

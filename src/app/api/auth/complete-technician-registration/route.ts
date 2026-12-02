@@ -8,6 +8,7 @@ import { MAX_REGISTRATION_UPLOAD_BYTES } from '@/lib/validations/registration-up
 import { uploadKycFileForUser, uploadProfilePhotoForUser } from '@/lib/storage/upload';
 import {
   upsertTechnicianRegistration,
+  validateTechnicianServices,
   type TechnicianRegistrationData,
 } from '@/lib/technician/register-profile';
 
@@ -59,6 +60,8 @@ export async function POST(request: NextRequest) {
     fullName: String(formData.get('fullName') ?? profile.full_name ?? ''),
     phone: String(formData.get('phone') ?? ''),
     nationalId: String(formData.get('nationalId') ?? ''),
+    categoryId: String(formData.get('categoryId') ?? ''),
+    serviceIds: formData.getAll('serviceIds').map(String),
     specialty: String(formData.get('specialty') ?? ''),
     providerRole: String(formData.get('providerRole') ?? ''),
     contractorKind: String(formData.get('contractorKind') ?? ''),
@@ -107,6 +110,11 @@ export async function POST(request: NextRequest) {
   }
 
   const admin = createServiceRoleClient();
+  if (parsed.data.providerRole === 'technician') {
+    const invalid = await validateTechnicianServices(admin, parsed.data.categoryId!, parsed.data.serviceIds!);
+    if (invalid) return NextResponse.json({ error: invalid.error }, { status: invalid.status });
+  }
+
   const { data: phoneOwner } = await admin
     .from('profiles')
     .select('id')
@@ -145,6 +153,7 @@ export async function POST(request: NextRequest) {
     phone: parsed.data.phone,
     nationalId: parsed.data.nationalId,
     specialty: parsed.data.specialty,
+    serviceIds: parsed.data.serviceIds,
     providerRole: parsed.data.providerRole as TechnicianRegistrationData['providerRole'],
     contractorKind: parsed.data.contractorKind as TechnicianRegistrationData['contractorKind'],
     capacityTier: parsed.data.capacityTier as TechnicianRegistrationData['capacityTier'],

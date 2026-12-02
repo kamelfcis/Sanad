@@ -17,7 +17,10 @@ interface CategoryIconPickerProps {
   icon: string;
   iconType: CategoryIconType;
   onChange: (value: { icon: string; iconType: CategoryIconType }) => void;
+  onUploading?: (busy: boolean) => void;
   labels: {
+    invalidImage?: string;
+    uploadFailed?: string;
     title: string;
     preset: string;
     upload: string;
@@ -29,7 +32,8 @@ interface CategoryIconPickerProps {
   };
 }
 
-export function CategoryIconPicker({ icon, iconType, onChange, labels }: CategoryIconPickerProps) {
+export function CategoryIconPicker({ icon, iconType, onChange, onUploading, labels }: CategoryIconPickerProps) {
+  const [invalidFile, setInvalidFile] = useState(false);
   const [mode, setMode] = useState<CategoryIconType>(iconType);
   const [search, setSearch] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -57,9 +61,12 @@ export function CategoryIconPicker({ icon, iconType, onChange, labels }: Categor
   };
 
   const handleFile = async (file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (file.size > 1024 * 1024) return;
+    const invalid = !['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'].includes(file.type) || file.size > 1024 * 1024;
+    setInvalidFile(invalid);
+    if (invalid) return;
+    onUploading?.(true);
     const url = await upload.uploadFile(file);
+    onUploading?.(false);
     if (url) {
       onChange({ icon: url, iconType: 'upload' });
     }
@@ -75,6 +82,7 @@ export function CategoryIconPicker({ icon, iconType, onChange, labels }: Categor
           <button
             type="button"
             data-testid="category-icon-mode-preset"
+            disabled={upload.uploading}
             onClick={() => handleModeChange('preset')}
             className={cn(
               'rounded-md px-3 py-1 text-xs font-medium transition-colors',
@@ -186,7 +194,7 @@ export function CategoryIconPicker({ icon, iconType, onChange, labels }: Categor
               {upload.uploading ? labels.uploading : labels.uploadHint}
             </p>
           </div>
-          {upload.error ? <p className="text-xs text-destructive">{upload.error}</p> : null}
+          {(invalidFile || upload.error) && <p role="alert" className="text-xs text-destructive">{invalidFile ? labels.invalidImage ?? labels.uploadHint : labels.uploadFailed ?? upload.error}</p>}
           {previewIcon && mode === 'upload' ? (
             <button
               type="button"
