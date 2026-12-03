@@ -26,6 +26,7 @@ import {
 } from '@/components/admin/admin-premium-table';
 import {
   AdminEmptyState,
+  AdminSearchInput,
   AdminEntityCard,
   AdminEntityCardActions,
   AdminEntityCardActionsGroup,
@@ -55,7 +56,7 @@ import { CategoryIconDisplay } from '@/components/shared/category-icon-display';
 import { resolveCategoryIconType, type CategoryIconType } from '@/lib/icons/category-icons';
 import { Plus, FolderTree, Pencil, Trash2, X, Check, Hash } from 'lucide-react';
 import { useAdminT } from '@/lib/i18n/admin/use-admin-t';
-import { useAdminListPagination } from '@/hooks/use-admin-list-pagination';
+import { useAdminServicesFilters } from '@/hooks/use-admin-services-filters';
 import { asAdminListItems } from '@/lib/admin/list-items';
 import { cn } from '@/lib/utils/cn';
 
@@ -232,15 +233,15 @@ interface CategoryFormState {
 
 export default function AdminCategoriesPage() {
   const { t, dir } = useAdminT();
-  const { page, limit, setPage, setLimit } = useAdminListPagination();
-  const { data, isLoading, error } = useAdminCategories(page, limit);
+  const { page, limit, setPage, setLimit, filters, setFilters } = useAdminServicesFilters();
+  const { data, isLoading, error } = useAdminCategories(page, limit, filters.search.trim() || undefined);
   const categories = asAdminListItems(data, 'categories');
   const createCategory = useAdminCreateCategory();
   const updateCategory = useAdminUpdateCategory();
   const deleteCategory = useAdminDeleteCategory();
   const iconMargin = dir === 'ltr' ? 'mr-1' : 'ml-1';
 
-  const selection = useAdminTableSelection(categories ?? [], `${page}|${limit}`);
+  const selection = useAdminTableSelection(categories ?? [], `${page}|${limit}|${filters.search}`);
   const bulkDelete = useAdminBulkDelete({
     subject: t('categories.title'),
     successMessage: t('common.removed'),
@@ -402,6 +403,7 @@ export default function AdminCategoriesPage() {
       title={t('categories.title')}
       subtitle={t('categories.subtitle')}
       defaultView="table"
+      search={<AdminSearchInput value={filters.search} onChange={(search) => setFilters({ search })} placeholder={dir === 'rtl' ? 'ابحث باسم التصنيف أو الرابط المختصر' : 'Search by category name or slug'} />}
       headerActions={
         <Button
           data-testid="category-add-button"

@@ -10,6 +10,7 @@ import type { z } from 'zod';
 export interface BrowseTechniciansFilters {
   search?: string;
   specialty?: string;
+  serviceId?: string;
   category?: string;
   providerRole?: string;
   contractorKind?: string;
@@ -31,6 +32,7 @@ async function fetchBrowseTechnicians(
   const params = new URLSearchParams();
 
   if (filters.search) params.set('search', filters.search);
+  if (filters.serviceId) params.set('serviceId', filters.serviceId);
   if (filters.specialty) params.set('specialty', filters.specialty);
   if (filters.category) params.set('category', filters.category);
   if (filters.providerRole) params.set('providerRole', filters.providerRole);
@@ -63,6 +65,7 @@ export function useBrowseTechnicians(
 ) {
   const isDefaultQuery =
     !filters.search &&
+    !filters.serviceId &&
     !filters.specialty &&
     !filters.category &&
     !filters.providerRole &&
@@ -81,7 +84,8 @@ export function useBrowseTechnicians(
   return useQuery({
     queryKey: ['browse-technicians', filters],
     queryFn: () => fetchBrowseTechnicians(filters),
-    staleTime: 60_000,
+    staleTime: 0,
+    refetchInterval: 15000,
     initialData: isDefaultQuery && initialData ? initialData : undefined,
   });
 }

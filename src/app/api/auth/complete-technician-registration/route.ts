@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
   }
 
   const admin = createServiceRoleClient();
-  if (parsed.data.providerRole === 'technician') {
+  if (parsed.data.categoryId || parsed.data.providerRole === 'technician') {
     const invalid = await validateTechnicianServices(admin, parsed.data.categoryId!, parsed.data.serviceIds!);
     if (invalid) return NextResponse.json({ error: invalid.error }, { status: invalid.status });
   }

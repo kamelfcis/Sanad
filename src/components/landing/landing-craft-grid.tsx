@@ -1,22 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { Droplets, Zap, Hammer, PaintBucket, Wind, Brush, Grid2x2, Gem } from 'lucide-react';
 import { HoverLift, SlideUpView, StaggerChildren, StaggerItem } from '@/components/animations';
-import { TECHNICIAN_TRADE_SPECIALTIES } from '@/lib/constants/technician-registration';
+import { useServiceCatalog } from '@/hooks/use-service-catalog';
+import { CategoryIconDisplay } from '@/components/shared/category-icon-display';
 import { colors } from '@/lib/design-system';
-import type { LucideIcon } from 'lucide-react';
 
-const CRAFT_ICONS: Record<string, LucideIcon> = {
-  plumbing: Droplets,
-  electrical: Zap,
-  carpentry: Hammer,
-  plaster: Brush,
-  'ac-repair': Wind,
-  painting: PaintBucket,
-  tiling: Grid2x2,
-  marble: Gem,
-};
 
 const CRAFT_TONES: Record<string, string> = {
   plumbing: colors.secondary,
@@ -30,7 +19,7 @@ const CRAFT_TONES: Record<string, string> = {
 };
 
 export function LandingCraftGrid() {
-  const crafts = TECHNICIAN_TRADE_SPECIALTIES.slice(0, 8);
+  const crafts = useServiceCatalog().data ?? [];
 
   return (
     <section id="services" className="scroll-mt-24 bg-background px-4 py-16 md:px-6 md:py-24 lg:px-8" dir="rtl">
@@ -49,26 +38,25 @@ export function LandingCraftGrid() {
 
         <StaggerChildren className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {crafts.map((craft) => {
-            const Icon = CRAFT_ICONS[craft.value] ?? Hammer;
-            const tone = CRAFT_TONES[craft.value] ?? colors.secondary;
+            const tone = CRAFT_TONES[craft.slug] ?? colors.secondary;
             return (
-              <StaggerItem key={craft.value}>
+              <StaggerItem key={craft.slug}>
                 <HoverLift>
                   <Link
-                    href={`/services?specialty=${encodeURIComponent(craft.value)}`}
+                    href={`/services?category=${encodeURIComponent(craft.slug)}`}
                     className="flex min-h-[7.5rem] flex-col items-start gap-3 rounded-2xl border border-border bg-white p-4 shadow-sm transition-colors hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:bg-card md:min-h-[8.5rem] md:p-5"
                   >
                     <span
                       className="flex h-10 w-10 items-center justify-center rounded-xl"
                       style={{ background: `${tone}18`, color: tone }}
                     >
-                      <Icon className="h-5 w-5" aria-hidden />
+                      <CategoryIconDisplay icon={craft.icon} iconType={craft.icon_type} />
                     </span>
                     <span
                       className="text-base font-semibold text-text-primary"
                       style={{ fontFamily: 'var(--font-heading)' }}
                     >
-                      {craft.label}
+                      {craft.name_ar}
                     </span>
                   </Link>
                 </HoverLift>

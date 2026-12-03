@@ -444,11 +444,16 @@ export function useAdminServices(
   });
 }
 
+function refreshCatalog(qc: ReturnType<typeof useQueryClient>) {
+  const keys = ['admin-services', 'admin-categories', 'registration-catalog', 'categories', 'services', 'service', 'browse-technicians', 'technician-preview'];
+  return Promise.all(keys.map(key => qc.invalidateQueries({ queryKey: [key] })));
+}
+
 export function useAdminCreateService() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: createAdminService,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-services'] }),
+    onSuccess: () => refreshCatalog(qc),
   });
 }
 
@@ -456,7 +461,7 @@ export function useAdminUpdateService() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => updateAdminService(id, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-services'] }),
+    onSuccess: () => refreshCatalog(qc),
   });
 }
 
@@ -464,7 +469,7 @@ export function useAdminDeleteService() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: deleteAdminService,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-services'] }),
+    onSuccess: () => refreshCatalog(qc),
   });
 }
 
@@ -525,14 +530,24 @@ export function useAdminCategories(page = 1, limit = 25, search?: string) {
 
 /** All categories for admin filter/select dropdowns (API max limit is 100). */
 export function useAdminCategoriesAll() {
-  return useAdminCategories(1, 100);
+  return useQuery({
+    queryKey: ['admin-categories', 'all'],
+    queryFn: async () => {
+      const first = await fetchAdminCategories(1, 100);
+      const categories = [...first.categories];
+      for (let page = 2; (page - 1) * 100 < first.total; page++) {
+        categories.push(...(await fetchAdminCategories(page, 100)).categories);
+      }
+      return { ...first, categories };
+    },
+  });
 }
 
 export function useAdminCreateCategory() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: createAdminCategory,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-categories'] }),
+    onSuccess: () => refreshCatalog(qc),
   });
 }
 
@@ -540,7 +555,7 @@ export function useAdminUpdateCategory() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => updateAdminCategory(id, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-categories'] }),
+    onSuccess: () => refreshCatalog(qc),
   });
 }
 
@@ -548,7 +563,7 @@ export function useAdminDeleteCategory() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: deleteAdminCategory,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-categories'] }),
+    onSuccess: () => refreshCatalog(qc),
   });
 }
 

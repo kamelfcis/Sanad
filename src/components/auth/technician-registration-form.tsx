@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useServiceCatalog } from '@/hooks/use-service-catalog';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
@@ -16,9 +16,7 @@ import {
   EGYPT_GOVERNORATES,
   CAPACITY_TIERS,
   CONTRACTOR_KINDS,
-  SPECIALIST_CONTRACTOR_SPECIALTIES,
   TEAM_SIZES,
-  TECHNICIAN_SPECIALTIES,
   teamSizeLabel,
   phoneToTechnicianEmail,
 } from '@/lib/constants/technician-registration';
@@ -44,7 +42,6 @@ import { Loader2, ArrowRight } from 'lucide-react';
 import { gradients } from '@/lib/design-system';
 import { MAX_REGISTRATION_FORM_TOTAL_BYTES } from '@/lib/validations/registration-upload';
 
-type CatalogCategory = { id: string; name_ar: string; services: { id: string; name_ar: string }[] };
 
 type Mode = 'signup' | 'complete';
 type InitialPaymentChoice = 'now' | 'later';
@@ -114,22 +111,22 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
     setValue('providerRole', lockedRole);
   }, [lockedRole, setValue]);
 
-  const contractorKind = useWatch({ control, name: 'contractorKind' });
   const isContractor = lockedRole === 'contractor';
   const categoryId = useWatch({ control, name: 'categoryId' });
-  const catalog = useQuery<CatalogCategory[]>({
-    queryKey: ['registration-catalog'],
-    enabled: !isContractor,
-    queryFn: async () => {
-      const response = await fetch('/api/services/registration-catalog', { cache: 'no-store' });
-      if (!response.ok) throw new Error('تعذر تحميل التصنيفات والخدمات');
-      return response.json();
-    },
-  });
+  const catalog = useServiceCatalog();
+  const availableCategories = catalog.data?.filter(item => item.services.length);
   const category = catalog.data?.find((item) => item.id === categoryId);
-  const specialtyOptions = contractorKind === 'integrated'
-      ? TECHNICIAN_SPECIALTIES.filter((item) => item.value === 'general-contractor')
-      : SPECIALIST_CONTRACTOR_SPECIALTIES;
+  const selectedServices = useWatch({ control, name: 'serviceIds' });
+  useEffect(() => {
+    if (!catalog.data || !categoryId) return;
+    if (!category?.services.length) {
+      setValue('categoryId', '');
+      setValue('serviceIds', []);
+      return;
+    }
+    const valid = selectedServices?.filter(id => category.services.some(service => service.id === id));
+    if (valid && valid.length !== selectedServices?.length) setValue('serviceIds', valid);
+  }, [catalog.data, category, categoryId, selectedServices, setValue]);
 
   const onSubmit = async (data: TechnicianRegisterInput | TechnicianCompleteInput) => {
     const nextPhotoErrors: { profile?: string; idCard?: string; idCardBack?: string } = {};
@@ -168,12 +165,8 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
     formData.append('fullName', data.fullName);
     formData.append('phone', data.phone);
     formData.append('nationalId', data.nationalId);
-    if (lockedRole === 'contractor') {
-      formData.append('specialty', data.specialty);
-    } else {
-      formData.append('categoryId', data.categoryId ?? '');
-      data.serviceIds?.forEach((id) => formData.append('serviceIds', id));
-    }
+    formData.append('categoryId', data.categoryId ?? '');
+    data.serviceIds?.forEach(id => formData.append('serviceIds', id));
     formData.append('providerRole', lockedRole);
     if (lockedRole === 'contractor') {
       if (data.contractorKind) formData.append('contractorKind', data.contractorKind);
@@ -405,15 +398,7 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
               render={({ field }) => (
                 <Select
                   value={field.value}
-                  onValueChange={(value) => {
-                    const previous = field.value;
-                    field.onChange(value);
-                    if (value === 'integrated') {
-                      setValue('specialty', 'general-contractor');
-                    } else if (previous === 'integrated') {
-                      setValue('specialty', '' as TechnicianRegisterInput['specialty']);
-                    }
-                  }}
+                  onValueChange={field.onChange}
                 >
                   <SelectTrigger id="contractor-kind" className="border-border bg-card focus:border-primary">
                     <SelectValue placeholder="اختر النوع" />
@@ -488,48 +473,22 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
             </>
           )}
 
-          {isContractor ? (
-          <div className="space-y-2 sm:col-span-2">
-            <Label>التخصص</Label>
-            <Controller
-              name="specialty"
-              control={control}
-              render={({ field }) => (
-                <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                  <SelectTrigger id="specialty" className="border-border bg-card focus:border-primary">
-                    <SelectValue placeholder="اختر التخصص" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {specialtyOptions.map((item) => (
-                      <SelectItem key={item.value} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-            {errors.specialty && (
-              <p className="text-xs text-destructive">{errors.specialty.message}</p>
-            )}
-          </div>
-          ) : (
             <div className="space-y-3 sm:col-span-2">
-              <Label htmlFor="registration-category">التصنيف الرئيسي</Label>
+              <Label htmlFor="registration-category">{isContractor ? 'تخصص المقاول' : 'التصنيف الرئيسي'}</Label>
               <Controller name="categoryId" control={control} render={({ field }) => (
-                <Select value={field.value || ''} disabled={!catalog.data?.length} onValueChange={(id) => {
+                <Select value={field.value || ''} disabled={!availableCategories?.length} onValueChange={(id) => {
                   field.onChange(id);
                   setValue('serviceIds', [], { shouldDirty: true });
                 }}>
                   <SelectTrigger id="registration-category"><SelectValue placeholder="اختر التصنيف الرئيسي" /></SelectTrigger>
-                  <SelectContent>{catalog.data?.map((item) => (
+                  <SelectContent>{availableCategories?.map((item) => (
                     <SelectItem key={item.id} value={item.id}>{item.name_ar}</SelectItem>
                   ))}</SelectContent>
                 </Select>
               )} />
               {catalog.isLoading && <p role="status">جارٍ تحميل التصنيفات…</p>}
               {catalog.isError && <p role="alert">تعذر تحميل التصنيفات. <button type="button" className="underline" onClick={() => catalog.refetch()}>إعادة المحاولة</button></p>}
-              {catalog.isSuccess && !catalog.data.length && <p role="status">لا توجد خدمات متاحة للتسجيل حاليًا.</p>}
+              {catalog.isSuccess && !availableCategories?.length && <p role="status">لا توجد خدمات متاحة للتسجيل حاليًا.</p>}
               {errors.categoryId && <p className="text-xs text-destructive">{errors.categoryId.message}</p>}
               {category && <fieldset className="space-y-2">
                 <legend className="mb-2 text-sm font-medium">الخدمات التي تقدمها (اختر واحدة أو أكثر)</legend>
@@ -546,7 +505,6 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
                 {errors.serviceIds && <p className="text-xs text-destructive">{errors.serviceIds.message}</p>}
               </fieldset>}
             </div>
-          )}
 
           <div className="space-y-2">
             <Label htmlFor="yearsExperience">سنين الخبرة</Label>

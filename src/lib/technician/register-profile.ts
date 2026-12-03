@@ -130,8 +130,8 @@ export async function upsertTechnicianRegistration(
 
   if (techProfileError) return { error: techProfileError.message };
 
-  const contractorService = isContractor ? await resolveServiceIdForSpecialty(supabase, data.specialty) : null;
-  const serviceIds = isContractor ? (contractorService ? [contractorService] : []) : data.serviceIds;
+  const contractorService = isContractor && !data.serviceIds?.length ? await resolveServiceIdForSpecialty(supabase, data.specialty) : null;
+  const serviceIds = contractorService ? [contractorService] : data.serviceIds;
   if (!isContractor && !serviceIds?.length) return { error: 'اختر الخدمات التي تقدمها' };
   if (serviceIds?.length) {
     const { error } = await supabase.from('technician_skills').upsert(

@@ -18,7 +18,10 @@ export interface RawSkill {
   services: {
     id: string;
     price: number | null;
-    service_categories: { slug: string; name_ar: string } | null;
+    is_active?: boolean;
+    name_ar?: string;
+    name_en?: string;
+    service_categories: { slug: string; name_ar: string; name_en?: string; is_active?: boolean } | null;
   } | null;
 }
 
@@ -44,6 +47,11 @@ export interface RawTechnicianRow {
     phone: string | null;
   } | null;
   skills: RawSkill[] | null;
+}
+
+export function activeCatalogSkill(skill: RawSkill): boolean {
+  return skill.is_active !== false && !!skill.services && skill.services.is_active !== false &&
+    !!skill.services.service_categories && skill.services.service_categories.is_active !== false;
 }
 
 function mockResponseMinutes(isAvailable: boolean, completedJobs: number, id: string): number {
@@ -105,7 +113,7 @@ export function transformBrowseTechnician(
 ): BrowseTechnician | null {
   if (!row.profile) return null;
 
-  const activeSkills = (row.skills ?? []).filter((skill) => skill.is_active !== false);
+  const activeSkills = (row.skills ?? []).filter(activeCatalogSkill);
   const primary = resolvePrimarySkill(activeSkills, options.categorySlug);
   const startingPrice = resolveStartingPrice(activeSkills, {
     categorySlug: options.categorySlug,
@@ -180,7 +188,7 @@ export function technicianMatchesCategory(row: RawTechnicianRow, categorySlug: s
     if (row.contractor_kind === 'integrated') return true;
   }
 
-  const activeSkills = (row.skills ?? []).filter((skill) => skill.is_active !== false);
+  const activeSkills = (row.skills ?? []).filter(activeCatalogSkill);
   return activeSkills.some((skill) => skill.services?.service_categories?.slug === categorySlug);
 }
 

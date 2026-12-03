@@ -1,5 +1,7 @@
 'use client';
 
+import { TECHNICIAN_SPECIALTIES } from '@/lib/constants/technician-registration';
+
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -35,7 +37,8 @@ function buildMapQuery(
   lng?: number,
 ): string {
   const params = new URLSearchParams();
-  if (filters.specialty) params.set('specialty', filters.specialty);
+  if (filters.specialty) params.set('category', filters.specialty);
+  if (filters.serviceId) params.set('serviceId', filters.serviceId);
   if (filters.governorate) params.set('governorate', filters.governorate);
   if (filters.sort !== 'distance') params.set('sort', filters.sort);
   if (filters.maxPrice !== 500) params.set('maxPrice', String(filters.maxPrice));
@@ -51,7 +54,8 @@ function buildMapQuery(
 
 export function ServicesMapView() {
   const searchParams = useSearchParams();
-  const urlSpecialty = searchParams.get('specialty');
+  const legacy = searchParams.get('specialty');
+  const urlSpecialty = searchParams.get('category') ?? TECHNICIAN_SPECIALTIES.find(s => s.value === legacy)?.categorySlug ?? legacy;
   const urlGovernorate = searchParams.get('governorate');
   const urlSearch = searchParams.get('q') ?? searchParams.get('search') ?? '';
   const urlLat = searchParams.get('lat');
@@ -64,6 +68,7 @@ export function ServicesMapView() {
   const [filters, setFilters] = useState<ServicesBrowseFiltersState>(() => ({
     ...DEFAULT_FILTERS,
     specialty: urlSpecialty,
+    serviceId: searchParams.get('serviceId'),
     governorate: urlGovernorate,
     sort: 'distance',
   }));
@@ -85,7 +90,12 @@ export function ServicesMapView() {
   const queryFilters = useMemo(
     () => ({
       search: (searchQuery.trim() || urlSearch.trim()) || undefined,
-      specialty: filters.specialty ?? urlSpecialty ?? undefined,
+      category: filters.specialty ?? undefined,
+      serviceId: filters.serviceId ?? undefined,
+      providerRole: filters.providerRole ?? undefined,
+      contractorKind: filters.contractorKind ?? undefined,
+      teamSize: filters.teamSize ?? undefined,
+      capacityTier: filters.capacityTier ?? undefined,
       governorate: filters.governorate ?? urlGovernorate ?? undefined,
       sort: filters.sort,
       maxPrice: filters.maxPrice,

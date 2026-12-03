@@ -3,6 +3,7 @@ import { createServiceRoleClient, isServiceRoleConfigured } from '@/lib/supabase
 import { uuidSchema } from '@/lib/validations/common';
 import {
   resolveCategorySlug,
+  activeCatalogSkill,
   transformBrowseTechnician,
   type RawTechnicianRow,
 } from '@/lib/technicians/browse';
@@ -51,7 +52,7 @@ export async function GET(
         services(
           id,
           price,
-          service_categories(slug, name_ar)
+          service_categories(slug, name_ar, is_active)
         )
       )
     `,
@@ -98,7 +99,7 @@ export async function GET(
     return NextResponse.json({ error: 'Technician not found' }, { status: 404 });
   }
 
-  const activeSkills = (row.skills ?? []).filter((skill) => skill.is_active !== false);
+  const activeSkills = (row.skills ?? []).filter(activeCatalogSkill);
   const quotedPrice = resolveTechnicianServicePrice(
     activeSkills,
     serviceId ?? technician.primary_service_id,

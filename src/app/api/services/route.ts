@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
     .from('services')
     .select('*, service_categories!inner(name_ar, name_en, slug)')
     .eq('is_active', true)
+    .eq('service_categories.is_active', true)
     .order('sort_order', { ascending: true });
 
   if (query.data.category) {

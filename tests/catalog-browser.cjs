@@ -34,7 +34,8 @@ async function bundlePages() {
       import Categories from '@/app/admin/categories/page';
       import Services from '@/app/admin/services/page';
       import { TechnicianRegistrationForm } from '@/components/auth/technician-registration-form';
-      const Page = location.pathname.endsWith('categories') ? Categories : location.pathname.endsWith('services') ? Services : TechnicianRegistrationForm;
+      import { ServicesBrowseView } from '@/components/services/services-browse-view';
+      const Page = location.pathname === '/services' ? ServicesBrowseView : location.pathname.endsWith('categories') ? Categories : location.pathname.endsWith('services') ? Services : TechnicianRegistrationForm;
       createRoot(document.getElementById('root')).render(<QueryClientProvider client={new QueryClient()}><ThemeProvider attribute="class" defaultTheme="light"><AdminI18nProvider><header><ThemeToggle/><AdminLanguageToggle/></header><Page/><Toaster/></AdminI18nProvider></ThemeProvider></QueryClientProvider>);
     ` },
   });
@@ -54,11 +55,12 @@ async function run() {
     const records = { categories: [], services: [] };
     let rejectNextCreate = false;
     const catalog = ['Painting', 'Carpentry'].map((name_ar, i) => ({
-      id: randomUUID(), name_ar, services: (i ? ['Wood'] : ['Walls', 'Doors']).map(name_ar => ({ id: randomUUID(), name_ar })),
+      id: randomUUID(), slug: name_ar.toLowerCase(), name_ar, services: (i ? ['Wood'] : ['Walls', 'Doors']).map(name_ar => ({ id: randomUUID(), name_ar })),
     }));
     await page.route('**/*', async route => {
       const req = route.request(), path = new URL(req.url()).pathname;
       if (req.isNavigationRequest()) return route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><div id="root"></div>' });
+      if (path.endsWith('technicians/browse')) return route.fulfill({ json: { technicians: [], total: 0, page: 1, limit: 24 } });
       if (path.endsWith('registration-catalog')) return route.fulfill({ json: catalog });
       if (path.endsWith('site-settings')) return route.fulfill({ json: { currency: 'EGP' } });
       const [, , , kind, id] = path.split('/');
@@ -137,6 +139,15 @@ async function run() {
       await expect.poll(() => records[kind][0].is_active).toBe(false);
       console.log('PASS ' + kind + ' create, card edit, deactivate and localized notifications');
     }
+    await mount('services');
+    await page.getByRole('button', { name: 'Painting', exact: true }).click();
+    await expect(page.locator('#catalog-service option')).toHaveCount(3);
+    const filtered = page.waitForRequest(req => new URL(req.url()).searchParams.get('serviceId') === catalog[0].services[1].id);
+    await page.locator('#catalog-service').selectOption(catalog[0].services[1].id);
+    await filtered;
+    await page.getByRole('button', { name: 'Carpentry', exact: true }).click();
+    await expect(page.locator('#catalog-service')).toHaveValue('');
+    console.log('PASS public catalog categories and service filter');
     await mount('register');
     async function selectCategory(name) {
       await page.locator('#registration-category').click();
@@ -150,6 +161,11 @@ async function run() {
     await expect(page.getByLabel('Wood', { exact: true })).not.toBeChecked();
     await selectCategory('Painting');
     await expect(page.getByLabel('Walls', { exact: true })).not.toBeChecked();
+    await mount('register?as=contractor');
+    await selectCategory('Painting');
+    await page.getByLabel('Doors', { exact: true }).check();
+    await expect(page.getByLabel('Doors', { exact: true })).toBeChecked();
+    console.log('PASS contractor catalog specialization and service selection');
     console.log('PASS technician service selection and clearing selections on category change');
   } finally {
     await browser.close();

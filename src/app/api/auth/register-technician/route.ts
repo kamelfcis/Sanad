@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
   const email = phoneToTechnicianEmail(data.phone);
   const supabase = createServiceRoleClient();
 
-  if (data.providerRole === 'technician') {
+  if (data.categoryId || data.providerRole === 'technician') {
     const invalid = await validateTechnicianServices(supabase, data.categoryId!, data.serviceIds!);
     if (invalid) return NextResponse.json({ error: invalid.error }, { status: invalid.status });
   }

@@ -20,6 +20,7 @@ export const browseTechniciansSortSchema = z.enum(['rating', 'price', 'distance'
 export const browseTechniciansQuerySchema = paginationPageSchema.extend({
   search: z.string().max(100).optional(),
   specialty: z.enum(specialtyValues).optional(),
+  serviceId: z.string().uuid().optional(),
   category: z.string().max(100).optional(),
   providerRole: z.enum(providerRoleValues).optional(),
   contractorKind: z.enum(contractorKindValues).optional(),

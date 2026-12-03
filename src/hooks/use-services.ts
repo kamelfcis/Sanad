@@ -60,7 +60,9 @@ export function useServices(categorySlug?: string, options?: { enabled?: boolean
   return useQuery({
     queryKey: ['services', categorySlug],
     queryFn: () => fetchServices(categorySlug),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: 15000,
     enabled: options?.enabled ?? true,
   });
 }
@@ -70,6 +72,8 @@ export function useService(serviceId?: string) {
     queryKey: ['service', serviceId],
     queryFn: () => fetchServiceById(serviceId!),
     enabled: !!serviceId,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: 15000,
   });
 }

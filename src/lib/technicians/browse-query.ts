@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import type { browseTechniciansQuerySchema } from '@/lib/validations/technicians';
 import {
   resolveCategorySlug,
-  specialtyLabelForValue,
+  activeCatalogSkill,
   technicianMatchesCategory,
   transformBrowseTechnician,
   type RawTechnicianRow,
@@ -33,8 +33,8 @@ const BROWSE_SELECT = `
     price_override,
     services(
       id,
-      price,
-      service_categories(slug, name_ar)
+      price, is_active, name_ar, name_en,
+      service_categories(slug, name_ar, name_en, is_active)
     )
   )
 `;
@@ -85,6 +85,7 @@ export async function listBrowseTechnicians(
 
     return {
       ...record,
+      skills: (record.skills ?? []).filter(activeCatalogSkill),
       profile: Array.isArray(record.profile) ? record.profile[0] ?? null : record.profile,
     };
   });
@@ -125,6 +126,12 @@ export async function listBrowseTechnicians(
       ...row,
       completed_jobs: completedJobsByTechnician.get(row.id) ?? 0,
     }));
+
+  }
+
+  if (query.serviceId) {
+    rows = rows.map(row => ({ ...row, skills: row.skills?.filter(skill => skill.services?.id === query.serviceId) ?? [] }))
+      .filter(row => row.skills.length > 0);
   }
 
   if (categorySlug) {
@@ -157,6 +164,15 @@ export async function listBrowseTechnicians(
     );
   }
 
+  if (searchQuery) {
+    rows = rows.filter(row => {
+      const terms = (row.skills ?? []).flatMap(({ services }) => [
+        services?.name_ar, services?.name_en, services?.service_categories?.name_ar, services?.service_categories?.name_en,
+      ]);
+      return [row.profile?.full_name, row.area, row.governorate, ...terms].some(term => term?.toLowerCase().includes(searchQuery));
+    });
+  }
+
   let technicians = rows
     .map((row) =>
       transformBrowseTechnician(row, {
@@ -180,21 +196,6 @@ export async function listBrowseTechnicians(
     );
   }
 
-  if (searchQuery) {
-    technicians = technicians.filter((item) => {
-      const haystack = [
-        item.full_name,
-        item.area,
-        item.governorate,
-        item.specialty_label,
-        specialty ? specialtyLabelForValue(specialty) : null,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(searchQuery);
-    });
-  }
 
   technicians.sort((a, b) => {
     switch (sort) {

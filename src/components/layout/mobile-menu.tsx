@@ -19,17 +19,11 @@ import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/auth-store';
 import { useDashboardLocale } from '@/lib/i18n/dashboard-locale';
 import { LanguageControl } from '@/components/layout/language-control';
+import { useServiceCatalog } from '@/hooks/use-service-catalog';
+import { CategoryIconDisplay } from '@/components/shared/category-icon-display';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { UserNav } from '@/components/shared/user-nav';
 
-const categories = [
-  { icon: Zap, name: 'كهرباء', en: 'Electrical', href: '/services?specialty=electrical', color: '#FF6B00' },
-  { icon: Wrench, name: 'سباكة', en: 'Plumbing', href: '/services?specialty=plumbing', color: '#194E5B' },
-  { icon: Wind, name: 'تكييف', en: 'Air conditioning', href: '/services?specialty=ac-repair', color: '#FF8A34' },
-  { icon: Hammer, name: 'نجارة', en: 'Carpentry', href: '/services?specialty=carpentry', color: '#10B981' },
-  { icon: PaintBucket, name: 'دهان', en: 'Painting', href: '/services?specialty=painting', color: '#8B5CF6' },
-  { icon: Home, name: 'صيانة منزلية', en: 'Home maintenance', href: '/services?specialty=general-maintenance', color: '#EF4444' },
-];
 
 const links = [
   { label: 'الرئيسية', en: 'Home', href: '/' },
@@ -48,6 +42,7 @@ interface MobileMenuProps {
 
 export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
   const { locale, setLocale, dir } = useDashboardLocale();
+  const categories = useServiceCatalog(isOpen).data ?? [];
   const en = locale === 'en';
   const pathname = usePathname();
   const { profile } = useAuthStore();
@@ -170,18 +165,18 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                 <div className="space-y-0.5">
                   {categories.map((cat) => (
                     <Link
-                      key={cat.href}
-                      href={cat.href}
+                      key={cat.id}
+                      href={`/services?category=${encodeURIComponent(cat.slug)}`}
                       onClick={onClose}
                       className="flex items-center gap-3 rounded-xl px-4 py-3.5 transition-colors hover:bg-muted"
                     >
                       <div
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-                        style={{ backgroundColor: `${cat.color}12` }}
+
                       >
-                        <cat.icon className="h-4 w-4" style={{ color: cat.color }} />
+                        <CategoryIconDisplay icon={cat.icon} iconType={cat.icon_type} size="sm" />
                       </div>
-                      <span className="text-sm font-semibold text-text-primary">{en ? cat.en : cat.name}</span>
+                      <span className="text-sm font-semibold text-text-primary">{en ? cat.name_en : cat.name_ar}</span>
                     </Link>
                   ))}
                 </div>

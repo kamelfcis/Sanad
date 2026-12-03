@@ -9,7 +9,7 @@ import { isServiceRoleConfigured } from '@/lib/supabase/admin';
 import { listBrowseTechnicians } from '@/lib/technicians/browse-query';
 import type { BrowseTechniciansResponse } from '@/types/technician-browse';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = pageMetadata(
   'تصفّح الصنايعية',

@@ -5,7 +5,7 @@ export async function GET() {
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from('service_categories')
-    .select('id, name_ar, services!inner(id, name_ar)')
+    .select('id, slug, name_ar, name_en, icon, icon_type, services(id, name_ar, name_en)')
     .eq('is_active', true)
     .eq('services.is_active', true)
     .order('name_ar')

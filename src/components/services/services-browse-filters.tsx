@@ -1,6 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect } from 'react';
+import { useServiceCatalog } from '@/hooks/use-service-catalog';
+import { CategoryIconDisplay } from '@/components/shared/category-icon-display';
 import {
   CAPACITY_TIERS,
   CONTRACTOR_KINDS,
@@ -9,7 +12,6 @@ import {
   SPECIALTY_CHIP_ICONS,
   TEAM_SIZES,
   teamSizeLabel,
-  TECHNICIAN_SPECIALTIES,
 } from '@/lib/constants/technician-registration';
 import type { browseTechniciansSortSchema } from '@/lib/validations/technicians';
 import { cn } from '@/lib/utils/cn';
@@ -28,6 +30,7 @@ type SortValue = z.infer<typeof browseTechniciansSortSchema>;
 
 export interface ServicesBrowseFiltersState {
   specialty: string | null;
+  serviceId?: string | null;
   providerRole: string | null;
   contractorKind: string | null;
   capacityTier: string | null;
@@ -57,13 +60,14 @@ function SpecialtyChip({
   onClick,
 }: {
   active: boolean;
-  icon: string;
+  icon: React.ReactNode;
   label: string;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
         'inline-flex w-full items-center justify-center gap-2 rounded-full border px-3 py-2.5 text-sm font-semibold transition-all duration-200 md:px-4 md:py-3 md:text-[15px]',
@@ -79,6 +83,19 @@ function SpecialtyChip({
 }
 
 export function ServicesBrowseFilters({ filters, onChange }: ServicesBrowseFiltersProps) {
+  const catalog = useServiceCatalog();
+  const categories = catalog.data ?? [];
+  const scoped = filters.specialty ? categories.filter(c => c.slug === filters.specialty) : categories;
+  useEffect(() => {
+    if (!catalog.data) return;
+    const selected = catalog.data.find(category => category.slug === filters.specialty);
+    if (filters.specialty && !selected) {
+      onChange({ specialty: null, serviceId: null });
+    } else if (filters.serviceId && !(selected ? [selected] : catalog.data).some(category => category.services.some(service => service.id === filters.serviceId))) {
+      onChange({ serviceId: null });
+    }
+  }, [catalog.data, filters.specialty, filters.serviceId, onChange]);
+
   const showContractorFilters = filters.providerRole === 'contractor';
 
   return (
@@ -98,17 +115,33 @@ export function ServicesBrowseFilters({ filters, onChange }: ServicesBrowseFilte
           active={filters.specialty == null}
           icon={SPECIALTY_CHIP_ICONS.all}
           label="الكل"
-          onClick={() => onChange({ specialty: null })}
+          onClick={() => onChange({ specialty: null, serviceId: null })}
         />
-        {TECHNICIAN_SPECIALTIES.map((item) => (
+        {categories.map((item) => (
           <SpecialtyChip
-            key={item.value}
-            active={filters.specialty === item.value}
-            icon={SPECIALTY_CHIP_ICONS[item.value] ?? '🔧'}
-            label={item.label}
-            onClick={() => onChange({ specialty: item.value })}
+            key={item.id}
+            active={filters.specialty === item.slug}
+            icon={<CategoryIconDisplay icon={item.icon} iconType={item.icon_type} />}
+            label={item.name_ar}
+            onClick={() => onChange({ specialty: item.slug, serviceId: null })}
           />
         ))}
+      </div>
+
+      {catalog.isError && <button type="button" onClick={() => catalog.refetch()}>تعذر تحميل الخدمات. إعادة المحاولة</button>}
+      <div className="space-y-2">
+        <Label htmlFor="catalog-service">الخدمة المطلوبة</Label>
+        <select id="catalog-service" className="h-11 w-full rounded-xl border border-border bg-card px-3 sm:max-w-sm"
+          value={filters.serviceId ?? ''} onChange={event => {
+            const id = event.target.value;
+            const owner = scoped.find(c => c.services.some(s => s.id === id));
+            onChange({ serviceId: id || null, specialty: owner?.slug ?? filters.specialty });
+          }}>
+          <option value="">كل الخدمات</option>
+          {scoped.map(c => <optgroup key={c.id} label={c.name_ar}>
+            {c.services.map(service => <option key={service.id} value={service.id}>{service.name_ar}</option>)}
+          </optgroup>)}
+        </select>
       </div>
 
       {/* Filter bar — single row like reference */}

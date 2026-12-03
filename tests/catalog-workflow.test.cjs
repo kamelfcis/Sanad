@@ -15,10 +15,13 @@ function fixture() {
     const table = tables[name];
     let rows = table.slice();
     for (const [key, filter] of searchParams) {
-      if (key === 'service_categories.is_active') {
+      if (key === 'or') {
+        const search = filter.match(/name_ar\.ilike\.%([^%]*)%/)[1].toLowerCase();
+        rows = rows.filter(row => [row.name_ar, row.name_en, row.slug].some(value => value?.toLowerCase().includes(search)));
+      } else if (key === 'service_categories.is_active') {
         rows = rows.filter(row => tables.service_categories.some(c => c.id === row.category_id && c.is_active));
       } else if (key === 'services.is_active') {
-        rows = rows.map(c => ({ ...c, services: tables.services.filter(s => s.category_id === c.id && s.is_active) })).filter(c => c.services.length);
+        rows = rows.map(c => ({ ...c, services: tables.services.filter(s => s.category_id === c.id && s.is_active) }));
       } else if (filter.startsWith('eq.')) {
         rows = rows.filter(row => String(row[key]) === filter.slice(3));
       } else if (filter.startsWith('in.(')) {
@@ -63,9 +66,16 @@ test('admin catalog CRUD, technician discovery, validation and selected skill pe
   const icon = 'https://example.com/storage/v1/object/public/category-icons/uploaded-picture.png';
   const paint = await create(categories, { ...base, icon, icon_type: 'upload' });
   const other = await create(categories, { ...base, slug: 'carpentry' });
+  const emptyCatalog = await (await catalog.GET()).json();
+  assert.deepEqual(emptyCatalog.find(c => c.id === paint.id).services, []);
   const wall = await create(services, { ...base, category_id: paint.id, slug: 'walls' });
   const door = await create(services, { ...base, category_id: paint.id, slug: 'doors' });
   const wood = await create(services, { ...base, category_id: other.id, slug: 'wood' });
+  for (const [route, key, term, expected] of [[categories, 'categories', 'carpentry', other.id], [services, 'services', 'doors', door.id]]) {
+    const res = await route.GET(new NextRequest('http://localhost/api/test?search=' + term));
+    assert.equal(res.status, 200);
+    assert.deepEqual((await res.json())[key].map(row => row.id), [expected]);
+  }
   const params = id => ({ params: Promise.resolve({ id }) });
   for (const [route, id, body] of [[category, paint.id, { name_ar: 'ألوان' }], [service, wall.id, { price: 0 }]]) {
     const response = await route.PATCH(request('PATCH', body), params(id));
@@ -80,6 +90,7 @@ test('admin catalog CRUD, technician discovery, validation and selected skill pe
   const profile = { fullName: 'Test User', phone: '01112345678', password: 'test12345678', nationalId: '12345678912345', providerRole: 'technician', categoryId: paint.id, serviceIds: selected, yearsExperience: 2, governorate: EGYPT_GOVERNORATES[0], area: 'District', startingPrice: 100, workingHours: '9-5', bio: 'An experienced technician for painting projects.' };
   for (const schema of [technicianRegisterSchema, technicianCompleteSchema]) {
     assert.ok(schema.safeParse(profile).success);
+    assert.ok(schema.safeParse({ ...profile, providerRole: 'contractor', contractorKind: 'specialist', capacityTier: 'low', teamSize: 5 }).success);
     assert.equal(schema.safeParse({ ...profile, serviceIds: [] }).success, false);
     assert.equal(schema.safeParse({ ...profile, serviceIds: [door.id, door.id] }).success, false);
   }

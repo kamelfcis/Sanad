@@ -42,18 +42,20 @@ export function ServicesBrowseView({ initialBrowse }: ServicesBrowseViewProps) {
   } = useUserLocation();
   const initialRole = searchParams.get('providerRole');
   const initialSpecialty = searchParams.get('specialty');
-  const knownSpecialty = TECHNICIAN_SPECIALTIES.some((item) => item.value === initialSpecialty);
+  const categorySlug = searchParams.get('category') ?? TECHNICIAN_SPECIALTIES.find(item => item.value === initialSpecialty)?.categorySlug ?? initialSpecialty;
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState<ServicesBrowseFiltersState>({
     ...DEFAULT_FILTERS,
     providerRole: initialRole === 'technician' || initialRole === 'contractor' ? initialRole : null,
-    specialty: knownSpecialty ? initialSpecialty : null,
+    specialty: categorySlug,
+    serviceId: searchParams.get('serviceId'),
   });
 
   const queryFilters = useMemo(
     () => ({
       search: searchQuery.trim() || undefined,
-      specialty: filters.specialty ?? undefined,
+      category: filters.specialty ?? undefined,
+      serviceId: filters.serviceId ?? undefined,
       providerRole: filters.providerRole ?? undefined,
       contractorKind: filters.contractorKind ?? undefined,
       capacityTier: filters.providerRole === 'contractor' ? filters.capacityTier ?? undefined : undefined,

@@ -85,15 +85,16 @@ function refineTechnicianRegistration(
   data: z.infer<typeof technicianRegisterFields>,
   ctx: z.RefinementCtx,
 ) {
-    if (data.providerRole === 'technician') {
+    const usesCatalog = data.providerRole === 'technician' || !!data.categoryId || !!data.serviceIds?.length || !data.specialty;
+    if (usesCatalog) {
       if (!z.string().uuid().safeParse(data.categoryId).success) {
         ctx.addIssue({ code: 'custom', path: ['categoryId'], message: 'اختر التصنيف الرئيسي' });
       }
       if (!data.serviceIds?.length || new Set(data.serviceIds).size !== data.serviceIds.length) {
         ctx.addIssue({ code: 'custom', path: ['serviceIds'], message: 'اختر خدمة واحدة على الأقل من التصنيف' });
       }
-      return;
     }
+    if (data.providerRole === 'technician') return;
 
     if (!data.contractorKind) {
       ctx.addIssue({
@@ -116,14 +117,14 @@ function refineTechnicianRegistration(
         path: ['teamSize'],
       });
     }
-    if (data.contractorKind === 'integrated' && data.specialty !== 'general-contractor') {
+    if (!usesCatalog && data.contractorKind === 'integrated' && data.specialty !== 'general-contractor') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: 'المقاول المتكامل يُسجَّل تحت تخصص «مقاول متكامل»',
         path: ['specialty'],
       });
     }
-    if (data.contractorKind === 'specialist' && !specialistValues.has(data.specialty)) {
+    if (!usesCatalog && data.contractorKind === 'specialist' && !specialistValues.has(data.specialty)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: 'اختر تخصصًا محددًا للمقاول المتخصص',
