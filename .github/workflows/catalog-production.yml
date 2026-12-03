@@ -1,0 +1,26 @@
+name: Production catalog smoke test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sanad-production-catalog-test
+  cancel-in-progress: false
+jobs:
+  catalog:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Verify production catalog with the QA admin
+        env:
+          SANAD_QA_ADMIN_EMAIL: ${{ secrets.SANAD_QA_ADMIN_EMAIL }}
+          SANAD_QA_ADMIN_PASSWORD: ${{ secrets.SANAD_QA_ADMIN_PASSWORD }}
+        run: node scripts/test-catalog-production.mjs
