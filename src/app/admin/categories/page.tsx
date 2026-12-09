@@ -329,6 +329,7 @@ export default function AdminCategoriesPage() {
               <Label htmlFor="name_ar">{t('categories.form.nameAr')}</Label>
               <Input
                 id="name_ar"
+                maxLength={100}
                 data-testid="category-name-ar"
                 value={form.name_ar}
                 onChange={(e) => setForm({ ...form, name_ar: e.target.value })}
@@ -339,6 +340,7 @@ export default function AdminCategoriesPage() {
               <Label htmlFor="name_en">{t('categories.form.nameEn')}</Label>
               <Input
                 id="name_en"
+                maxLength={100}
                 data-testid="category-name-en"
                 value={form.name_en}
                 onChange={(e) => setForm({ ...form, name_en: e.target.value })}
@@ -353,13 +355,17 @@ export default function AdminCategoriesPage() {
               data-testid="category-slug"
               value={form.slug}
               onChange={(e) => setForm({ ...form, slug: e.target.value })}
-              required
+              dir="ltr"
+              maxLength={100}
+              required={Boolean(editingId)}
+              placeholder={editingId ? undefined : t('categories.form.autoSlug')}
             />
           </div>
           <div className="space-y-2">
             <Label htmlFor="desc">{t('categories.form.description')}</Label>
             <Textarea
               id="desc"
+              maxLength={1000}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
             />

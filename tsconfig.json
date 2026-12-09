@@ -28,6 +28,7 @@
       ]
     }
   },
+  "files": ["node_modules/next/image-types/global.d.ts"],
   "include": [
     "next-env.d.ts",
     "**/*.ts",

@@ -30,6 +30,9 @@ function fixture() {
     }
     if (options.method === 'POST') {
       rows = [].concat(JSON.parse(options.body)).map(body => ({ id: randomUUID(), ...body }));
+      if (name === 'service_categories' && rows.some(row => table.some(saved => row.slug === saved.slug))) {
+        return Response.json({ code: '23505', message: 'Duplicate slug' }, { status: 409 });
+      }
       table.push(...rows);
     }
     if (options.method === 'PATCH') rows.forEach(row => Object.assign(row, JSON.parse(options.body)));
@@ -65,7 +68,15 @@ test('admin catalog CRUD, technician discovery, validation and selected skill pe
   const base = { name_ar: 'دهانات', name_en: 'Painting', slug: 'painting' };
   const icon = 'https://example.com/storage/v1/object/public/category-icons/uploaded-picture.png';
   const paint = await create(categories, { ...base, icon, icon_type: 'upload' });
-  const other = await create(categories, { ...base, slug: 'carpentry' });
+  const other = await create(categories, { name_ar: 'نجارة', name_en: ' Carpentry ', icon: 'car', icon_type: 'preset' });
+  assert.equal(other.slug, 'carpentry');
+  assert.equal(other.name_en, 'Carpentry');
+  const duplicate = await categories.POST(request('POST', { ...base, slug: 'CARPENTRY' }));
+  assert.equal(duplicate.status, 409);
+  assert.equal((await duplicate.json()).error, 'ADMIN_CATEGORY_DUPLICATE_SLUG');
+  const invalid = await categories.POST(request('POST', { ...base, slug: 'غير صالح' }));
+  assert.equal(invalid.status, 400);
+  assert.ok((await invalid.json()).error.slug.length);
   const emptyCatalog = await (await catalog.GET()).json();
   assert.deepEqual(emptyCatalog.find(c => c.id === paint.id).services, []);
   const wall = await create(services, { ...base, category_id: paint.id, slug: 'walls' });
@@ -89,7 +100,10 @@ test('admin catalog CRUD, technician discovery, validation and selected skill pe
   const selected = [door.id, wall.id];
   const profile = { fullName: 'Test User', phone: '01112345678', password: 'test12345678', nationalId: '12345678912345', providerRole: 'technician', categoryId: paint.id, serviceIds: selected, yearsExperience: 2, governorate: EGYPT_GOVERNORATES[0], area: 'District', startingPrice: 100, workingHours: '9-5', bio: 'An experienced technician for painting projects.' };
   for (const schema of [technicianRegisterSchema, technicianCompleteSchema]) {
-    assert.ok(schema.safeParse(profile).success);
+    assert.equal(new Set(EGYPT_GOVERNORATES).size, 27);
+    for (const governorate of EGYPT_GOVERNORATES) {
+      assert.ok(schema.safeParse({ ...profile, governorate }).success, governorate);
+    }
     assert.ok(schema.safeParse({ ...profile, providerRole: 'contractor', contractorKind: 'specialist', capacityTier: 'low', teamSize: 5 }).success);
     assert.equal(schema.safeParse({ ...profile, serviceIds: [] }).success, false);
     assert.equal(schema.safeParse({ ...profile, serviceIds: [door.id, door.id] }).success, false);
@@ -122,4 +136,13 @@ test('both dictionaries resolve catalog form, filter, view and notification labe
       }
     }
   }
+});
+
+test('category slugs normalize on create and update and survive a name-only edit', () => {
+  const { createCategorySchema, updateCategorySchema } = require('../src/lib/validations/categories.ts');
+  const names = { name_en: 'Car & Truck Repair', name_ar: 'صيانة السيارات' };
+  assert.equal(createCategorySchema.parse({ ...names, slug: '' }).slug, 'car-truck-repair');
+  assert.equal(createCategorySchema.parse({ ...names, slug: 'Car Repair' }).slug, 'car-repair');
+  assert.deepEqual(updateCategorySchema.parse({ slug: 'Car Repair' }), { slug: 'car-repair' });
+  assert.deepEqual(updateCategorySchema.parse(names), names);
 });

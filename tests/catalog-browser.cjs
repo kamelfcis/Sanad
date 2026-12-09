@@ -1,6 +1,8 @@
 // Run from the project root with node tests/catalog-browser.cjs.
 // Uses the real page components with isolated navigation and HTTP fixtures.
 const { build } = require('esbuild');
+require('tsx/cjs');
+const { createCategorySchema } = require('../src/lib/validations/categories.ts');
 const { chromium, expect } = require('@playwright/test');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
@@ -70,9 +72,11 @@ async function run() {
       if (req.method() === 'POST') {
         if (rejectNextCreate) {
           rejectNextCreate = false;
-          return route.fulfill({ status: 400, json: { error: { fieldErrors: { slug: ['Invalid slug'] } } } });
+          return route.fulfill({ status: 400, json: { error: { slug: ['Invalid slug'] } } });
         }
-        const row = { ...req.postDataJSON(), id: randomUUID(), is_active: true };
+        const body = req.postDataJSON();
+        const fields = kind === 'categories' ? createCategorySchema.parse(body) : body;
+        const row = { ...fields, id: randomUUID(), is_active: true };
         rows.push(row);
         return route.fulfill({ status: 201, json: row });
       }
@@ -111,7 +115,7 @@ async function run() {
       const form = page.getByTestId(formId);
       await form.locator('#name_ar').fill('اختبار');
       await form.locator('#name_en').fill('Test item');
-      await form.locator('#slug').fill('test-item');
+      if (kind === 'services') await form.locator('#slug').fill('test-item');
       if (kind === 'services') await form.locator('#cat').selectOption(records.categories[0].id);
       if (kind === 'categories') {
         await page.getByTestId('category-icon-mode-upload').click();
@@ -120,7 +124,7 @@ async function run() {
       }
       rejectNextCreate = true;
       await form.locator('[type="submit"]').click();
-      const failure = kind === 'categories' ? dict.errors.api.ADMIN_CREATE_CATEGORY_FAILED : dict.errors.api.ADMIN_CREATE_SERVICE_FAILED;
+      const failure = kind === 'categories' ? dict.errors.api.ADMIN_CATEGORY_INVALID_SLUG : dict.errors.api.ADMIN_CREATE_SERVICE_FAILED;
       await expect(page.locator('.destructive').getByText(failure, { exact: true })).toBeVisible();
       await expect(form.locator('#name_en')).toHaveValue('Test item');
       await form.locator('[type="submit"]').click();
@@ -149,6 +153,10 @@ async function run() {
     await expect(page.locator('#catalog-service')).toHaveValue('');
     console.log('PASS public catalog categories and service filter');
     await mount('register');
+    await page.locator('#governorate').click();
+    await expect(page.getByRole('option')).toHaveCount(27);
+    await page.getByRole('option', { name: 'كفر الشيخ', exact: true }).click();
+    await expect(page.locator('#governorate')).toContainText('كفر الشيخ');
     async function selectCategory(name) {
       await page.locator('#registration-category').click();
       await page.getByRole('option', { name }).click();

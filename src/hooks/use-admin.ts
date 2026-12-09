@@ -495,13 +495,24 @@ async function fetchAdminCategories(
   return res.json();
 }
 
+function categoryError(error: unknown, fallback: string) {
+  if (typeof error === 'string') return error;
+  if (!error || typeof error !== 'object') return fallback;
+  if ('slug' in error) return 'ADMIN_CATEGORY_INVALID_SLUG';
+  if ('name_ar' in error) return 'ADMIN_CATEGORY_INVALID_AR_NAME';
+  if ('name_en' in error) return 'ADMIN_CATEGORY_INVALID_EN_NAME';
+  if ('description' in error) return 'ADMIN_CATEGORY_INVALID_DESCRIPTION';
+  if ('icon' in error || 'icon_type' in error) return 'ADMIN_CATEGORY_INVALID_ICON';
+  return fallback;
+}
+
 async function createAdminCategory(data: any) {
   const res = await fetch('/api/admin/categories', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) { const err = await res.json(); throw new Error(typeof err.error === 'string' ? err.error : E.CREATE_CATEGORY_FAILED); }
+  if (!res.ok) { const err = await res.json(); throw new Error(categoryError(err.error, E.CREATE_CATEGORY_FAILED)); }
   return res.json();
 }
 
@@ -511,7 +522,7 @@ async function updateAdminCategory(id: string, data: any) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) { const err = await res.json(); throw new Error(typeof err.error === 'string' ? err.error : E.UPDATE_CATEGORY_FAILED); }
+  if (!res.ok) { const err = await res.json(); throw new Error(categoryError(err.error, E.UPDATE_CATEGORY_FAILED)); }
   return res.json();
 }
 
