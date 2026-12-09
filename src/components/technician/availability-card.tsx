@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, CreditCard, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
@@ -17,7 +16,6 @@ interface AvailabilityCardProps {
 }
 
 export function AvailabilityCard({ isAvailable, verificationStatus }: AvailabilityCardProps) {
-  const [checked, setChecked] = useState(isAvailable);
   const updateProfile = useUpdateTechnicianProfile();
   const subscription = useProviderSubscription();
   const subscriptionActive = subscription.data?.isActive === true;
@@ -25,19 +23,16 @@ export function AvailabilityCard({ isAvailable, verificationStatus }: Availabili
   const isVerified = verificationStatus === 'verified';
   const canToggle = isVerified && subscriptionActive;
 
-  useEffect(() => {
-    setChecked(isAvailable && subscriptionActive);
-  }, [isAvailable, subscriptionActive]);
+  const checked = canToggle && (updateProfile.isPending
+    ? updateProfile.variables.is_available ?? isAvailable
+    : isAvailable);
 
   const handleChange = (next: boolean) => {
     if (!canToggle) return;
-    const previous = checked;
-    setChecked(next);
     updateProfile.mutate(
       { is_available: next },
       {
         onError: (error) => {
-          setChecked(previous);
           toast({
             title: 'تعذر تحديث ظهور الملف',
             description: error.message,

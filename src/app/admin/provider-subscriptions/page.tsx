@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -38,35 +39,27 @@ const statusLabels: Record<Status, string> = {
 
 export default function AdminProviderSubscriptionsPage() {
   const [filter, setFilter] = useState<Status>('pending');
-  const [payments, setPayments] = useState<SubscriptionPayment[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const { data, isLoading, isRefetching: isRefreshing, error, refetch } = useQuery({
+    queryKey: ['admin-subscription-payments', filter],
+    queryFn: async ({ signal }): Promise<PaymentResponse> => {
+      const response = await fetch(`/api/admin/provider-subscription-payments?status=${filter}&page=1&limit=50`, {
+        cache: 'no-store',
+        signal,
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? 'تعذر تحميل طلبات الدفع.');
+      return result;
+    },
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const payments = data?.payments ?? [];
+  const total = data?.total ?? 0;
   const [workingId, setWorkingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
-  const [total, setTotal] = useState(0);
-
-  const loadPayments = useCallback(async (background = false) => {
-    if (background) setIsRefreshing(true);
-    else setIsLoading(true);
-    setError(null);
-    try {
-      const response = await fetch(`/api/admin/provider-subscription-payments?status=${filter}&page=1&limit=50`, { cache: 'no-store' });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error ?? 'تعذر تحميل طلبات الدفع.');
-      const data = result as PaymentResponse;
-      setPayments(data.payments ?? []);
-      setTotal(data.total ?? 0);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'تعذر تحميل طلبات الدفع.');
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, [filter]);
-
-  useEffect(() => { void loadPayments(); }, [loadPayments]);
 
   const reviewPayment = async (id: string, decision: 'approve' | 'reject') => {
     if (decision === 'reject' && !rejectionReason.trim()) return;
@@ -87,7 +80,7 @@ export default function AdminProviderSubscriptionsPage() {
       });
       setRejectingId(null);
       setRejectionReason('');
-      await loadPayments(true);
+      await queryClient.invalidateQueries({ queryKey: ['admin-subscription-payments'] });
     } catch (reviewError) {
       toast({ title: 'تعذر مراجعة الطلب', description: reviewError instanceof Error ? reviewError.message : 'حدث خطأ غير متوقع.', variant: 'destructive' });
     } finally {
@@ -105,7 +98,7 @@ export default function AdminProviderSubscriptionsPage() {
           </h1>
           <p className="mt-2 text-sm text-text-secondary">راجع إيصال InstaPay ثم اقبل الدفع لتفعيل الاشتراك الشهري بقيمة 10 جنيهات.</p>
         </div>
-        <Button variant="outline" onClick={() => void loadPayments(true)} disabled={isRefreshing}>
+        <Button variant="outline" onClick={() => void refetch()} disabled={isRefreshing}>
           <RefreshCw className={`ms-2 h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
           تحديث الطلبات
         </Button>
@@ -130,7 +123,7 @@ export default function AdminProviderSubscriptionsPage() {
       {isLoading ? (
         <div className="space-y-3">{Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} className="h-56 rounded-2xl" />)}</div>
       ) : error ? (
-        <Card><CardContent className="flex flex-col items-start gap-3 p-5"><p className="text-sm text-destructive">{error}</p><Button variant="outline" onClick={() => void loadPayments()}>إعادة المحاولة</Button></CardContent></Card>
+        <Card><CardContent className="flex flex-col items-start gap-3 p-5"><p className="text-sm text-destructive">{error.message}</p><Button variant="outline" onClick={() => void refetch()}>إعادة المحاولة</Button></CardContent></Card>
       ) : payments.length === 0 ? (
         <Card><CardContent className="flex flex-col items-center gap-3 py-14 text-center"><CheckCircle2 className="h-10 w-10 text-emerald-600" /><p className="font-semibold text-text-primary">لا توجد طلبات {statusLabels[filter]} حالياً.</p></CardContent></Card>
       ) : (

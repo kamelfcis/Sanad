@@ -2,7 +2,7 @@
 
 import { cn } from '@/lib/utils/cn';
 import {
-  getCategoryIcon,
+  categoryIconMap,
   isUploadedCategoryIcon,
   type CategoryIconType,
 } from '@/lib/icons/category-icons';
@@ -64,7 +64,7 @@ export function CategoryIconDisplay({
     );
   }
 
-  const Icon = getCategoryIcon(icon);
+  const Icon = icon && Object.hasOwn(categoryIconMap, icon) ? categoryIconMap[icon] : categoryIconMap.tool;
 
   if (variant === 'avatar') {
     return (

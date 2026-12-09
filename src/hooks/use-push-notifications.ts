@@ -15,7 +15,13 @@ export function usePushNotifications(enabled = true) {
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
-    setPermission(Notification.permission);
+    const syncPermission = () => setPermission(Notification.permission);
+    const frame = window.requestAnimationFrame(syncPermission);
+    window.addEventListener('focus', syncPermission);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('focus', syncPermission);
+    };
   }, []);
 
   const urlBase64ToUint8Array = (base64String: string) => {

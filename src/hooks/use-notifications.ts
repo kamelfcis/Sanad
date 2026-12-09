@@ -297,7 +297,9 @@ export function useNotificationPushListener(
 ) {
   const { profile } = useAuthStore();
   const handlerRef = useRef(onNotification);
-  handlerRef.current = onNotification;
+  useEffect(() => {
+    handlerRef.current = onNotification;
+  }, [onNotification]);
 
   useEffect(() => {
     if (!enabled || !profile?.id) return;
