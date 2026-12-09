@@ -9,6 +9,38 @@ import { useAdminI18nOptional } from '@/lib/i18n/admin/context';
 import { ADMIN_ERROR_CODES as E } from '@/lib/i18n/admin/types';
 
 const SITE_SETTINGS_QUERY_KEY = ['site-settings'] as const;
+const EXPLAINER_VIDEO_QUERY_KEY = ['explainer-video'] as const;
+const EXPLAINER_VIDEO_ENDPOINT = '/api/site-settings/explainer-video';
+
+export function useExplainerVideo() {
+  return useQuery({
+    queryKey: EXPLAINER_VIDEO_QUERY_KEY,
+    queryFn: async (): Promise<string | null> => {
+      const response = await fetch(EXPLAINER_VIDEO_ENDPOINT);
+      if (!response.ok) throw new Error('Failed to load explainer video');
+      return (await response.json()).videoId;
+    },
+  });
+}
+
+export function useUpdateExplainerVideo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (url: string | null): Promise<string | null> => {
+      const response = await fetch(EXPLAINER_VIDEO_ENDPOINT, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+      if (!response.ok) throw new Error('Failed to save explainer video');
+      return (await response.json()).videoId;
+    },
+    onSuccess: async (videoId) => {
+      await queryClient.cancelQueries({ queryKey: EXPLAINER_VIDEO_QUERY_KEY });
+      queryClient.setQueryData(EXPLAINER_VIDEO_QUERY_KEY, videoId);
+    },
+  });
+}
 
 async function fetchPublicSiteCurrency(): Promise<SiteCurrency> {
   const res = await fetch('/api/site-settings');

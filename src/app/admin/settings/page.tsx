@@ -6,7 +6,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { usePaymentSettings, useUpdatePaymentSettings } from '@/hooks/use-payments';
-import { useAdminSiteSettings, useUpdateSiteSettings } from '@/hooks/use-site-settings';
+import {
+  useAdminSiteSettings,
+  useExplainerVideo,
+  useUpdateExplainerVideo,
+  useUpdateSiteSettings,
+} from '@/hooks/use-site-settings';
+import { getYouTubeVideoId, youTubeWatchUrl } from '@/lib/youtube';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   AdminEntityCard,
@@ -20,6 +26,7 @@ import {
   Info,
   Save,
   Settings2,
+  Video,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { PaymentSettings } from '@/types/payments';
@@ -349,6 +356,73 @@ function GeneralSettingsForm() {
   );
 }
 
+function ExplainerVideoSettingsForm() {
+  const { t } = useAdminT();
+  const video = useExplainerVideo();
+  const updateVideo = useUpdateExplainerVideo();
+  const [draft, setDraft] = useState<string | null>(null);
+  const savedUrl = video.data ? youTubeWatchUrl(video.data) : '';
+  const url = (draft ?? savedUrl).trim();
+  const videoId = url ? getYouTubeVideoId(url) : null;
+  const invalid = Boolean(url && !videoId);
+
+  return (
+    <SettingsCard
+      icon={Video}
+      title={t('explainerVideoSettings.title')}
+      description={t('explainerVideoSettings.description')}
+      footer={
+        <Button
+          type="submit"
+          form="explainer-video-form"
+          disabled={video.isPending || video.isError || updateVideo.isPending || invalid || videoId === (video.data ?? null)}
+        >
+          {updateVideo.isPending ? t('currencySettings.saving') : t('settings.save')}
+        </Button>
+      }
+    >
+      <form
+        id="explainer-video-form"
+        className="space-y-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (video.isError || video.isPending || updateVideo.isPending || invalid || videoId === (video.data ?? null)) return;
+          updateVideo.mutate(url || null, { onSuccess: () => setDraft(null) });
+        }}
+      >
+        <Label htmlFor="explainer-youtube-url">{t('explainerVideoSettings.url')}</Label>
+        <Input
+          id="explainer-youtube-url"
+          type="url"
+          dir="ltr"
+          maxLength={2048}
+          placeholder="https://youtu.be/…"
+          value={draft ?? savedUrl}
+          disabled={video.isPending || video.isError || updateVideo.isPending}
+          aria-invalid={invalid}
+          aria-describedby="explainer-video-feedback"
+          onChange={(event) => {
+            setDraft(event.target.value);
+            updateVideo.reset();
+          }}
+        />
+        <p id="explainer-video-feedback" role="status" className="text-sm text-text-secondary">
+          {invalid ? t('explainerVideoSettings.invalid') :
+            video.isError ? t('explainerVideoSettings.loadError') :
+            updateVideo.isError ? t('explainerVideoSettings.saveError') :
+            updateVideo.isSuccess ? t('settings.saved') :
+            t('explainerVideoSettings.hint')}
+        </p>
+        {video.isError && (
+          <Button type="button" variant="outline" onClick={() => void video.refetch()}>
+            {t('explainerVideoSettings.retry')}
+          </Button>
+        )}
+      </form>
+    </SettingsCard>
+  );
+}
+
 function AboutCard() {
   const { t } = useAdminT();
 
@@ -386,6 +460,8 @@ export default function AdminSettingsPage() {
         ) : null}
 
         <GeneralSettingsForm />
+
+        <ExplainerVideoSettingsForm />
 
         <AboutCard />
 

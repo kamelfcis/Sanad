@@ -14,7 +14,7 @@ const cspDirectives = [
   `img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com https://images.unsplash.com https://placehold.co https://*.tile.openstreetmap.org https://tile.openstreetmap.org`,
   "font-src 'self' data:",
   `connect-src 'self' ${supabaseUrl} wss://*.supabase.co https://nominatim.openstreetmap.org https://accounts.google.com`,
-  "frame-src 'self' https://accounts.google.com",
+  "frame-src 'self' https://accounts.google.com https://www.youtube-nocookie.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

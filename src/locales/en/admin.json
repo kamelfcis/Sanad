@@ -392,6 +392,16 @@
     "performed": "{{admin}} performed {{action}} on {{entityType}}",
     "details": "Details"
   },
+  "explainerVideoSettings": {
+    "title": "App explainer video",
+    "description": "After saving, the video appears on the home page and on technician and contractor registration.",
+    "url": "YouTube video link",
+    "hint": "Use a video that allows embedding. Clear the link and save to hide the video.",
+    "invalid": "Enter a valid YouTube video link.",
+    "loadError": "Could not load the video setting.",
+    "saveError": "Could not save the video link.",
+    "retry": "Retry"
+  },
   "settings": {
     "title": "Settings",
     "subtitle": "Platform configuration.",

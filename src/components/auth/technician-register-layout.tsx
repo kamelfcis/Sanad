@@ -7,7 +7,7 @@ import {
   TRUST_BULLETS,
 } from '@/lib/constants/technician-registration';
 import { RegisterTopBar } from '@/components/auth/register-role-chrome';
-import { SubscriptionExplainerVideo } from '@/components/auth/subscription-explainer-video';
+import { ExplainerVideo } from '@/components/shared/explainer-video';
 import { Check } from 'lucide-react';
 
 export function TechnicianRegisterLayout({
@@ -36,7 +36,7 @@ export function TechnicianRegisterLayout({
         <main>{children}</main>
 
         <aside className="space-y-6 lg:sticky lg:top-8 lg:self-start">
-          <SubscriptionExplainerVideo />
+          <ExplainerVideo audience="provider" />
           <div className="overflow-hidden rounded-2xl border border-border bg-white dark:bg-card shadow-sm">
             <div className="px-6 py-5" style={{ background: gradients.primary }}>
               <p className="text-sm text-white/80">الباقة الأساسية</p>
