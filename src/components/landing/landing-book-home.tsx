@@ -35,6 +35,11 @@ export function LandingBookHome() {
       <HowItWorksSection />
       <ExplainerVideo audience="customer" />
       <LandingBrowseServicesStrip />
+      <section id="providers" dir="rtl" className="scroll-mt-24 px-4 py-12 text-center">
+        <h2 className="text-2xl font-bold">الفنيون والمقاولون والموردون</h2>
+        <p className="mt-2 text-text-secondary">تصفح مقدمي الخدمة واختار الأقرب ليك.</p>
+        <Link href="/nearby" className="mt-4 inline-block rounded-xl bg-primary px-5 py-3 text-white">تصفح مقدمي الخدمة</Link>
+      </section>
       <CTASection />
       <LandingTestimonialsSection />
       <FAQSection />

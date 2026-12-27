@@ -113,7 +113,7 @@ export async function upsertTechnicianRegistration(
     years_experience: data.yearsExperience,
     national_id: data.nationalId,
     governorate: data.governorate,
-    service_governorates: !isContractor && data.serviceGovernorates?.length ? data.serviceGovernorates : [data.governorate],
+    service_governorates: data.serviceGovernorates?.length ? data.serviceGovernorates : [data.governorate],
     area: isContractor ? null : data.area,
     starting_price: isContractor ? null : data.startingPrice,
     working_hours: isContractor ? null : data.workingHours,

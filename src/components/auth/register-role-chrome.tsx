@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { Building2, UserCheck, Wrench } from 'lucide-react';
+import { Building2, Package, UserCheck, Wrench } from 'lucide-react';
 import { gradients } from '@/lib/design-system';
 import { cn } from '@/lib/utils/cn';
 
-export type RegisterAudience = 'customer' | 'technician' | 'contractor';
+export type RegisterAudience = 'customer' | 'technician' | 'contractor' | 'supplier';
 
 const PATH_COPY: Record<RegisterAudience, { label: string; hint: string; tone: string }> = {
+  supplier: { label: 'مورد', hint: 'اعرض أصناف التوريد وموقعك للعملاء.', tone: 'border-primary/30 bg-primary/10 text-primary' },
   customer: {
     label: 'عميل',
     hint: 'حجز مباشر من فني معتمد.',
@@ -35,6 +36,11 @@ const ROLE_CARDS: Array<{
   hover: string;
   ring: string;
 }> = [
+  {
+    audience: 'supplier', title: 'مورد', benefit: 'اعرض توريداتك وموقعك للعملاء',
+    href: '/auth/register-supplier', icon: Package,
+    iconBg: 'bg-primary', hover: 'hover:border-primary hover:shadow-md', ring: 'focus-visible:ring-primary',
+  },
   {
     audience: 'customer',
     title: 'عميل',

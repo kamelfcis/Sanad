@@ -6,7 +6,7 @@ export type AuthProfile = {
   email: string;
   full_name: string | null;
   avatar_url: string | null;
-  role: 'customer' | 'technician' | 'admin';
+  role: 'customer' | 'technician' | 'admin' | 'supplier';
   phone: string | null;
 };
 

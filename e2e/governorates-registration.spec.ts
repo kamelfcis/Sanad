@@ -41,7 +41,10 @@ test('technician can check two governorates and select water filters', async ({ 
 
 test('contractor form omits price, neighborhood and hours', async ({ page }) => {
   await page.goto('/auth/register-technician?as=contractor');
-  await expect(page.getByText('المحافظة اللي بتدور على شغل فيها')).toBeVisible();
+  await expect(page.getByText('المحافظات اللي بتدور على شغل فيها')).toBeVisible();
+  await page.getByRole('checkbox', { name: 'القاهرة', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'الجيزة', exact: true }).check();
+  await expect(page.getByRole('checkbox', { name: 'الجيزة', exact: true })).toBeChecked();
   await expect(page.locator('#startingPrice')).toHaveCount(0);
   await expect(page.locator('#area')).toHaveCount(0);
   await expect(page.locator('#workingHours')).toHaveCount(0);

@@ -9,7 +9,7 @@ export interface Database {
           email: string;
           full_name: string | null;
           avatar_url: string | null;
-          role: 'customer' | 'technician' | 'admin';
+          role: 'customer' | 'technician' | 'admin' | 'supplier';
           phone: string | null;
           created_at: string;
           updated_at: string;
@@ -19,13 +19,13 @@ export interface Database {
           email: string;
           full_name?: string | null;
           avatar_url?: string | null;
-          role?: 'customer' | 'technician' | 'admin';
+          role?: 'customer' | 'technician' | 'admin' | 'supplier';
           phone?: string | null;
         };
         Update: {
           full_name?: string | null;
           avatar_url?: string | null;
-          role?: 'customer' | 'technician' | 'admin';
+          role?: 'customer' | 'technician' | 'admin' | 'supplier';
           phone?: string | null;
           updated_at?: string;
         };

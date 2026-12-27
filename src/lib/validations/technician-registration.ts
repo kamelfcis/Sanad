@@ -86,6 +86,10 @@ function refineTechnicianRegistration(
   data: z.infer<typeof technicianRegisterFields>,
   ctx: z.RefinementCtx,
 ) {
+    if (data.serviceGovernorates && (new Set(data.serviceGovernorates).size !== data.serviceGovernorates.length ||
+        (data.serviceGovernorates.length > 0 && !data.serviceGovernorates.includes(data.governorate as (typeof governorateValues)[number])))) {
+      ctx.addIssue({ code: 'custom', path: ['serviceGovernorates'], message: 'راجع المحافظات المختارة' });
+    }
     const usesCatalog = data.providerRole === 'technician' || !!data.categoryId || !!data.serviceIds?.length || !data.specialty;
     if (usesCatalog) {
       if (!z.string().uuid().safeParse(data.categoryId).success) {
@@ -96,10 +100,6 @@ function refineTechnicianRegistration(
       }
     }
     if (data.providerRole === 'technician') {
-      if (data.serviceGovernorates && (new Set(data.serviceGovernorates).size !== data.serviceGovernorates.length ||
-          (data.serviceGovernorates.length > 0 && !data.serviceGovernorates.includes(data.governorate as (typeof governorateValues)[number])))) {
-        ctx.addIssue({ code: 'custom', path: ['serviceGovernorates'], message: 'راجع المحافظات المختارة' });
-      }
       if (!data.area.trim()) ctx.addIssue({ code: 'custom', path: ['area'], message: 'المنطقة / الحي مطلوب' });
       if (data.startingPrice < 1) ctx.addIssue({ code: 'custom', path: ['startingPrice'], message: 'سعر بداية الخدمة مطلوب' });
       if (!data.workingHours.trim()) ctx.addIssue({ code: 'custom', path: ['workingHours'], message: 'ساعات العمل مطلوبة' });

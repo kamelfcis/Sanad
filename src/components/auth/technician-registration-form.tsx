@@ -526,7 +526,7 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
             )}
           </div>
 
-          {!isContractor ? <fieldset className="space-y-2 sm:col-span-2">
+          <fieldset className="space-y-2 sm:col-span-2">
             <legend className="font-medium">المحافظات اللي بتدور على شغل فيها</legend>
             <p className="text-sm text-muted-foreground">علّم على محافظة واحدة أو أكتر.</p>
             <Controller name="serviceGovernorates" control={control} render={({ field }) => (
@@ -545,30 +545,7 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
             )} />
             {errors.governorate && <p className="text-xs text-destructive">{errors.governorate.message}</p>}
             {errors.serviceGovernorates && <p className="text-xs text-destructive">راجع المحافظات المختارة</p>}
-          </fieldset> : <div className="space-y-2">
-            <Label htmlFor="governorate">{isContractor ? 'المحافظة اللي بتدور على شغل فيها' : 'المحافظة'}</Label>
-            <Controller
-              name="governorate"
-              control={control}
-              render={({ field }) => (
-                <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                  <SelectTrigger id="governorate" className="border-border bg-card focus:border-primary">
-                    <SelectValue placeholder="اختر المحافظة" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(governorates.data?.map(item => item.name) ?? EGYPT_GOVERNORATES).map((gov) => (
-                      <SelectItem key={gov} value={gov}>
-                        {gov}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-            {errors.governorate && (
-              <p className="text-xs text-destructive">{errors.governorate.message}</p>
-            )}
-          </div>}
+          </fieldset>
 
           {!isContractor && <>
           <div className="space-y-2">

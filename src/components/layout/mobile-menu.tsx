@@ -28,11 +28,11 @@ import { UserNav } from '@/components/shared/user-nav';
 const links = [
   { label: 'الرئيسية', en: 'Home', href: '/' },
   { label: 'الخدمات', en: 'Services', href: '/services' },
-  { label: 'كيف يعمل', en: 'How it works', href: '#how-it-works' },
-  { label: 'الفنيين', en: 'Providers', href: '/technician' },
-  { label: 'التقييمات', en: 'Reviews', href: '#reviews' },
-  { label: 'الأسئلة الشائعة', en: 'FAQ', href: '#faq' },
-  { label: 'تواصل معنا', en: 'Contact us', href: '#contact' },
+  { label: 'كيف يعمل', en: 'How it works', href: '/#how-it-works' },
+  { label: 'الفنيين', en: 'Providers', href: '/#providers' },
+  { label: 'التقييمات', en: 'Reviews', href: '/#reviews' },
+  { label: 'الأسئلة الشائعة', en: 'FAQ', href: '/#faq' },
+  { label: 'تواصل معنا', en: 'Contact us', href: '/#contact' },
 ];
 
 interface MobileMenuProps {
@@ -47,7 +47,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
   const pathname = usePathname();
   const { profile } = useAuthStore();
 
-  const bookHref = pathname === '/' ? '/auth/role-selection' : profile ? '/customer/bookings/new' : '/auth/register';
+  const bookHref = '/auth/role-selection';
 
   return (
     <AnimatePresence>
@@ -193,7 +193,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
               </div>
               <Link href={bookHref} onClick={onClose}>
                 <Button className="h-12 w-full bg-gradient-to-br from-primary to-accent text-base font-bold text-primary-foreground shadow-sm transition-all duration-200 hover:shadow-md hover:shadow-primary/20 active:scale-[0.98]">
-                  {pathname === '/' ? (en ? 'Join Sanad' : 'انضم لسند') : (en ? 'Book a service' : 'احجز خدمة')}
+                  {en ? 'Join Sanad' : 'انضم لسند'}
                 </Button>
               </Link>
             </div>

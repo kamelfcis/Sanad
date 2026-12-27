@@ -19,11 +19,11 @@ import { Wrench, Star, Menu } from 'lucide-react';
 const navItems = [
   { label: 'الرئيسية', en: 'Home', href: '/', hasMega: false },
   { label: 'الخدمات', en: 'Services', href: '/services', hasMega: true },
-  { label: 'كيف يعمل', en: 'How it works', href: '#how-it-works', hasMega: false },
-  { label: 'الفنيين', en: 'Providers', href: '/technician', hasMega: false },
-  { label: 'التقييمات', en: 'Reviews', href: '#reviews', hasMega: false },
-  { label: 'الأسئلة الشائعة', en: 'FAQ', href: '#faq', hasMega: false },
-  { label: 'تواصل معنا', en: 'Contact us', href: '#contact', hasMega: false },
+  { label: 'كيف يعمل', en: 'How it works', href: '/#how-it-works', hasMega: false },
+  { label: 'الفنيين', en: 'Providers', href: '/#providers', hasMega: false },
+  { label: 'التقييمات', en: 'Reviews', href: '/#reviews', hasMega: false },
+  { label: 'الأسئلة الشائعة', en: 'FAQ', href: '/#faq', hasMega: false },
+  { label: 'تواصل معنا', en: 'Contact us', href: '/#contact', hasMega: false },
 ];
 
 function subscribeToHash(onStoreChange: () => void) {
@@ -68,14 +68,14 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
   };
 
   const isActive = (href: string) => {
-    if (href.startsWith('#')) return hash === href;
+    if (href.startsWith('/#')) return pathname === '/' && hash === href.slice(1);
     if (href === '/services') {
       return pathname === '/services' || pathname.startsWith('/services/');
     }
     return pathname === href;
   };
 
-  const bookHref = pathname === '/' ? '/auth/role-selection' : profile ? '/customer/bookings/new' : '/auth/register';
+  const bookHref = '/auth/role-selection';
   const lightOnHero = overHero && !scrolled;
 
   return (
@@ -207,7 +207,7 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
 
             <Link href={bookHref}>
               <Button className="relative h-9 shrink-0 overflow-hidden bg-gradient-to-br from-primary to-accent px-3 text-sm font-bold text-primary-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-primary/20 active:scale-[0.97] sm:px-4 md:h-10 md:px-5">
-                <span className="whitespace-nowrap">{pathname === '/' ? (en ? 'Join Sanad' : 'انضم لسند') : (en ? 'Book a service' : 'احجز خدمة')}</span>
+                <span className="whitespace-nowrap">{en ? 'Join Sanad' : 'انضم لسند'}</span>
               </Button>
             </Link>
 

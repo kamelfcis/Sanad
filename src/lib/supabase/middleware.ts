@@ -152,8 +152,9 @@ export async function updateSession(request: NextRequest) {
   const isAdminRoute = pathname.startsWith('/admin');
   const isSettingsRoute = pathname.startsWith('/settings');
   const isNotificationsRoute = pathname.startsWith('/notifications');
+  const isSupplierRoute = pathname === '/supplier' || pathname.startsWith('/supplier/');
   const isProtectedRoute =
-    isCustomerRoute || isTechnicianRoute || isAdminRoute || isSettingsRoute || isNotificationsRoute;
+    isCustomerRoute || isTechnicianRoute || isAdminRoute || isSettingsRoute || isNotificationsRoute || isSupplierRoute;
 
   // One profile read per authenticated request, shared by the block gate and
   // every role-routing decision below.
@@ -205,6 +206,8 @@ export async function updateSession(request: NextRequest) {
     } else if (profile.role === 'technician') {
       const { complete } = await getTechnicianOnboardingStatus(supabase, user.id);
       return NextResponse.redirect(redirectUrlForPath(technicianHomePath(complete), request.url));
+    } else if (profile.role === 'supplier') {
+      url.pathname = '/supplier';
     } else if (profile.role === 'admin') {
       url.pathname = '/admin';
     } else {
@@ -228,6 +231,12 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user) {
+    if (isSupplierRoute && profile?.role !== 'supplier') {
+      const url = request.nextUrl.clone();
+      url.pathname = '/auth/login';
+      url.search = '';
+      return NextResponse.redirect(url);
+    }
     if (isCustomerRoute && profile?.role !== 'customer') {
       const adminPreview =
         profile?.role === 'admin' && isAdminCustomerFlowPreviewPath(pathname);

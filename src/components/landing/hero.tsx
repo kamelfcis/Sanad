@@ -122,7 +122,7 @@ export function HeroSection() {
                 href="/auth/register?role=customer"
                 className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-primary to-accent px-8 py-4 text-base font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md hover:shadow-primary/20 active:scale-[0.98]"
               >
-                احجز خدمة الآن
+                انضم لسند
                 <ArrowLeft className="h-5 w-5 transition-transform group-hover:-translate-x-1" />
               </Link>
               <Link

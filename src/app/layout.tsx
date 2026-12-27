@@ -50,6 +50,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
+      data-scroll-behavior="smooth"
       lang="ar"
       dir="rtl"
       className={`${cairo.variable} h-full antialiased`}

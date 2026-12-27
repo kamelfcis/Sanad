@@ -79,7 +79,7 @@ export default function CustomerBookingsPage() {
               <Button asChild>
                 <Link href="/customer/bookings/new">
                   <Plus className="ml-2 h-4 w-4" />
-                  احجز خدمة
+                  حجز جديد
                 </Link>
               </Button>
             ) : undefined

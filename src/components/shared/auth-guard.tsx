@@ -7,7 +7,7 @@ import { buildLoginHrefWithNext } from '@/lib/auth/safe-redirect';
 import { isAdminCustomerFlowPreviewPath } from '@/lib/auth/customer-flow-preview';
 import { PageLoading } from '@/components/shared/page-loading';
 
-type Role = 'customer' | 'technician' | 'admin';
+type Role = 'customer' | 'technician' | 'admin' | 'supplier';
 
 function roleMayAccess(
   role: Role | undefined,
@@ -66,6 +66,7 @@ export function AuthGuard({
         customer: '/services',
         technician: '/technician/jobs',
         admin: '/admin',
+        supplier: '/supplier',
       };
       router.replace(redirectMap[profile.role] ?? '/');
     }

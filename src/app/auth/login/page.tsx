@@ -55,7 +55,7 @@ function LoginForm() {
           : nextPath ?? (tp?.provider_role === 'contractor' ? '/technician/quotes' : '/technician/jobs'),
       );
     } else {
-      const m: Record<string, string> = { customer: '/services', admin: '/admin' };
+      const m: Record<string, string> = { customer: '/services', admin: '/admin', supplier: '/supplier' };
       router.push(nextPath && role === 'customer' ? nextPath : m[role] ?? '/services');
     }
     router.refresh();
@@ -141,12 +141,12 @@ function LoginForm() {
             )}
             onClick={() => setLoginHint('technician')}
           >
-            صنايعي أو مقاول
+            صنايعي أو مقاول أو مورد
           </button>
         </div>
         <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-text-secondary">
           {loginHint === 'technician'
-            ? 'فني أو مقاول: رقم الموبايل وكلمة المرور — بدون OTP.'
+            ? 'فني أو مقاول أو مورد: رقم الموبايل وكلمة المرور.'
             : 'عميل: البريد الإلكتروني أو رقم الموبايل (إن كان مرتبطًا بحسابك) وكلمة المرور.'}
         </p>
 
