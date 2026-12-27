@@ -10,6 +10,8 @@ export { toMarkers } from '@/lib/technicians/map-markers';
 export interface TechniciansMapProps {
   technicians: TechnicianMapMarker[];
   center: import('@/lib/geo').GeoPoint;
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
   zoom?: number;
   className?: string;
 }

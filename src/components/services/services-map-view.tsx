@@ -2,7 +2,7 @@
 
 import { TECHNICIAN_SPECIALTIES } from '@/lib/constants/technician-registration';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { List, LocateFixed, Map } from 'lucide-react';
@@ -114,6 +114,14 @@ export function ServicesMapView() {
 
   const { data, isLoading, error, refetch } = useBrowseTechnicians(queryFilters);
   const markers = useMemo(() => toMarkers(data?.technicians ?? []), [data?.technicians]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
+  function selectFromList(id: string) {
+    setSelectedId(id);
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      mapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
 
   const listHref = `/services${buildMapQuery(filters, searchQuery, distanceOrigin?.lat, distanceOrigin?.lng)}`;
 
@@ -158,7 +166,7 @@ export function ServicesMapView() {
         <p className="text-sm font-medium text-text-secondary md:text-base">
           {isLoading || geoLoading
             ? '...'
-            : `${markers.length} صنايعي على الخريطة من أصل ${data?.total ?? 0}`}
+            : `${markers.length} مزود خدمة نشط على الخريطة`}
         </p>
         <div className="relative w-full sm:max-w-sm">
           <Map className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
@@ -189,11 +197,42 @@ export function ServicesMapView() {
           </p>
         </div>
       ) : (
-        <div className="mt-6">
-          <TechniciansMap
-            technicians={markers}
-            center={userLocation ?? CAIRO_DEFAULT}
-          />
+        <div className="mt-6 grid min-w-0 gap-4 lg:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]">
+          <aside className="order-2 min-w-0 overflow-hidden rounded-2xl border border-border bg-background lg:order-1">
+            <div className="border-b border-border p-4">
+              <h2 className="font-bold text-text-primary">المتاحون على الخريطة</h2>
+              <p className="mt-1 text-sm text-text-secondary">{markers.length} مزود خدمة نشط</p>
+            </div>
+            <ul className="max-h-80 overflow-y-auto overscroll-contain lg:max-h-[540px]">
+              {markers.map((tech) => (
+                <li key={tech.id} className="border-b border-border last:border-b-0">
+                  <button
+                    type="button"
+                    aria-pressed={selectedId === tech.id}
+                    onClick={() => selectFromList(tech.id)}
+                    className={`w-full p-4 text-right transition-colors hover:bg-muted/60 ${selectedId === tech.id ? 'bg-muted' : ''}`}
+                  >
+                    <span className="block font-semibold text-text-primary">{tech.name}</span>
+                    <span className="mt-1 block text-sm text-text-secondary">{tech.specialty}</span>
+                    {tech.distanceKm != null && (
+                      <span className="mt-1 block text-xs text-text-secondary">
+                        {tech.approximate ? 'الموقع تقريبي · ' : ''}{tech.distanceKm.toLocaleString('ar-EG')} كم
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </aside>
+          <div ref={mapRef} className="order-1 min-w-0 lg:order-2">
+            <TechniciansMap
+              technicians={markers}
+              center={userLocation ?? CAIRO_DEFAULT}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              className="h-[360px] w-full overflow-hidden rounded-2xl border border-border sm:h-[460px] lg:h-[600px]"
+            />
+          </div>
         </div>
       )}
     </div>
