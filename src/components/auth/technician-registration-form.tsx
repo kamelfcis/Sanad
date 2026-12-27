@@ -476,7 +476,7 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
             <div className="space-y-3 sm:col-span-2">
               <Label htmlFor="registration-category">{isContractor ? 'تخصص المقاول' : 'التصنيف الرئيسي'}</Label>
               <Controller name="categoryId" control={control} render={({ field }) => (
-                <Select value={field.value || ''} disabled={!availableCategories?.length} onValueChange={(id) => {
+                <Select dir="rtl" value={field.value || ''} disabled={!availableCategories?.length} onValueChange={(id) => {
                   field.onChange(id);
                   setValue('serviceIds', [], { shouldDirty: true });
                 }}>

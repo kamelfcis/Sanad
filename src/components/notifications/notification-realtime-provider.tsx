@@ -38,7 +38,8 @@ export function NotificationRealtimeProvider({ children }: { children: React.Rea
 
   const handleNotification = useCallback(
     (notification: Notification) => {
-      if (shouldPlayBookingAlertSound(notification, profile?.role)) {
+      if (shouldPlayBookingAlertSound(notification, profile?.role) ||
+          (profile?.role === 'admin' && notification.type === 'payment_approved' && notification.metadata?.subscription)) {
         playBookingAlertSound();
         showForegroundSystemNotification(notification, profile?.role);
       }

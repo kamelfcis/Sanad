@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleClient, isServiceRoleConfigured } from '@/lib/supabase/admin';
+import { createNotifications, getAdminUserIds } from '@/lib/services/notification-service';
 import { requireAdmin, requireAuth } from '@/lib/api/auth';
 
 const paramsSchema = z.object({ id: z.string().uuid() });
@@ -56,6 +57,26 @@ export async function PATCH(
       return NextResponse.json({ error: 'This payment request has already been reviewed.' }, { status: 409 });
     }
     return NextResponse.json({ error: 'Unable to review this payment request.' }, { status: 500 });
+  }
+
+  if (parsedBody.data.decision === 'approve' && data?.provider_id) {
+    // Also support installations awaiting migration 00040.
+    const { error: visibilityError } = await serviceClient.from('technician_profiles')
+      .update({ is_available: true, updated_at: new Date().toISOString() })
+      .eq('id', data.provider_id).eq('verification_status', 'verified');
+    if (visibilityError) {
+      console.error('Could not publish approved provider', visibilityError.message);
+      return NextResponse.json({ result: data, warning: 'تم اعتماد الدفع وتعذر تحديث ظهور مقدم الخدمة.' });
+    }
+    const { data: payment } = await serviceClient.from('provider_subscription_payments')
+      .select('amount').eq('id', parsedParams.data.id).single();
+    const adminIds = await getAdminUserIds();
+    await createNotifications(adminIds.map((userId) => ({
+      userId, type: 'payment_approved', title: 'إيراد اشتراك جديد',
+      message: `تم اعتماد اشتراك مقدم الخدمة بقيمة ${payment?.amount ?? ''} جنيه.`,
+      entityType: 'payment', entityId: parsedParams.data.id,
+      metadata: { subscription: true, amount: payment?.amount },
+    })));
   }
 
   return NextResponse.json({ result: data });

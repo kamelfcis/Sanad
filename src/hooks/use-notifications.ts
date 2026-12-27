@@ -345,6 +345,11 @@ export function getNotificationLink(notification: Notification, role?: string): 
       return role === 'technician' ? '/technician/jobs' : '/notifications';
     case 'chat':
       return role === 'technician' ? '/technician/chat' : '/customer/chat';
+    case 'payment':
+      if (notification.metadata?.subscription) {
+        return role === 'admin' ? '/admin/provider-subscriptions' : '/technician/subscription';
+      }
+      return role === 'admin' ? '/admin/payments' : '/customer/bookings';
     case 'review':
       return role === 'technician' ? '/technician/reviews' : '/notifications';
     case 'technician':

@@ -1,7 +1,7 @@
 import { Mail, Phone, MessageCircle } from 'lucide-react';
+import { toTelHref, toWhatsAppHref } from '@/lib/utils/phone';
 
 const SUPPORT_PHONE = '01126296796';
-const SUPPORT_WHATSAPP = '201126296796';
 const SUPPORT_EMAIL = 'hello@sanad.app';
 
 export function ContactSection() {
@@ -25,7 +25,7 @@ export function ContactSection() {
         <ul className="mt-10 flex flex-col items-stretch gap-4 sm:flex-row sm:justify-center">
           <li>
             <a
-              href={`tel:${SUPPORT_PHONE}`}
+              href={toTelHref(SUPPORT_PHONE)}
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-3 text-sm font-semibold text-text-primary transition-colors hover:border-primary/40 sm:w-auto"
             >
               <Phone className="h-4 w-4 text-primary" aria-hidden />
@@ -34,7 +34,7 @@ export function ContactSection() {
           </li>
           <li>
             <a
-              href={`https://wa.me/${SUPPORT_WHATSAPP}`}
+              href={toWhatsAppHref(SUPPORT_PHONE)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-3 text-sm font-semibold text-text-primary transition-colors hover:border-primary/40 sm:w-auto"

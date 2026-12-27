@@ -1,3 +1,4 @@
+import { addApprovedRevenue } from '@/lib/utils/approved-revenue';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { requireAuth, requireAdmin } from '@/lib/api/auth';
@@ -32,6 +33,8 @@ export async function GET(request: NextRequest) {
     categories,
     pendingPayments,
     approvedPaymentsCount,
+    pendingSubscriptions,
+    approvedSubscriptions,
     auditLogs,
     heroSlides,
   ] = await Promise.all([
@@ -51,6 +54,8 @@ export async function GET(request: NextRequest) {
     supabase.from('service_categories').select('*', { count: 'exact', head: true }),
     supabase.from('payments').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
     supabase.from('payments').select('*', { count: 'exact', head: true }).eq('status', 'approved'),
+    supabase.from('provider_subscription_payments').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+    supabase.from('provider_subscription_payments').select('*', { count: 'exact', head: true }).eq('status', 'approved'),
     supabase.from('audit_logs').select('*', { count: 'exact', head: true }),
     supabase.from('hero_slides').select('*', { count: 'exact', head: true }),
   ]);
@@ -59,17 +64,21 @@ export async function GET(request: NextRequest) {
   const totalRating = avgRating?.reduce((sum, r) => sum + r.rating, 0) ?? 0;
   const avgRatingValue = avgRating && avgRating.length > 0 ? totalRating / avgRating.length : 0;
 
-  const { data: approvedPayments } = await supabase
-    .from('payments')
-    .select('amount, created_at')
-    .eq('status', 'approved');
+  const revenueTotals = { total: 0, byMonth: {} as Record<string, number> };
 
-  const revenueTotal = approvedPayments?.reduce((sum, p) => sum + Number(p.amount), 0) ?? 0;
-  const revenueByMonth: Record<string, number> = {};
-  approvedPayments?.forEach((p) => {
-    const key = new Date(p.created_at).toISOString().slice(0, 7);
-    revenueByMonth[key] = (revenueByMonth[key] ?? 0) + Number(p.amount);
-  });
+  for (const table of ['payments', 'provider_subscription_payments'] as const) {
+    for (let offset = 0; ; offset += 1000) {
+      const { data: rows, error } = await supabase
+        .from(table)
+        .select(table === 'payments' ? 'id, amount, created_at, reviewed_at:verified_at' : 'id, amount, created_at, reviewed_at')
+        .eq('status', 'approved')
+        .order('id')
+        .range(offset, offset + 999);
+      if (error) return NextResponse.json({ error: 'تعذر تحميل الإيرادات.' }, { status: 500 });
+      addApprovedRevenue(rows ?? [], revenueTotals);
+      if (!rows || rows.length < 1000) break;
+    }
+  }
 
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
@@ -173,14 +182,14 @@ export async function GET(request: NextRequest) {
       average_rating: Number(avgRatingValue.toFixed(1)),
       total_services: services.count ?? 0,
       total_categories: categories.count ?? 0,
-      pending_payments: pendingPayments.count ?? 0,
-      approved_payments: approvedPaymentsCount.count ?? 0,
+      pending_payments: (pendingPayments.count ?? 0) + (pendingSubscriptions.count ?? 0),
+      approved_payments: (approvedPaymentsCount.count ?? 0) + (approvedSubscriptions.count ?? 0),
       total_audit_logs: auditLogs.count ?? 0,
       hero_slides: heroSlides.count ?? 0,
     },
     revenue: {
-      total: revenueTotal,
-      by_month: Object.entries(revenueByMonth)
+      total: revenueTotals.total,
+      by_month: Object.entries(revenueTotals.byMonth)
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([month, amount]) => ({ month, amount })),
     },
@@ -194,8 +203,8 @@ export async function GET(request: NextRequest) {
       technicians: techs.count ?? 0,
       services: services.count ?? 0,
       categories: categories.count ?? 0,
-      payments: approvedPaymentsCount.count ?? 0,
-      pending_payments: pendingPayments.count ?? 0,
+      payments: (approvedPaymentsCount.count ?? 0) + (approvedSubscriptions.count ?? 0),
+      pending_payments: (pendingPayments.count ?? 0) + (pendingSubscriptions.count ?? 0),
       reviews: reviews.count ?? 0,
       audit_logs: auditLogs.count ?? 0,
       hero_slides: heroSlides.count ?? 0,

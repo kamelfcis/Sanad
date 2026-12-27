@@ -80,7 +80,10 @@ export default function AdminProviderSubscriptionsPage() {
       });
       setRejectingId(null);
       setRejectionReason('');
-      await queryClient.invalidateQueries({ queryKey: ['admin-subscription-payments'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-subscription-payments'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] }),
+      ]);
     } catch (reviewError) {
       toast({ title: 'تعذر مراجعة الطلب', description: reviewError instanceof Error ? reviewError.message : 'حدث خطأ غير متوقع.', variant: 'destructive' });
     } finally {

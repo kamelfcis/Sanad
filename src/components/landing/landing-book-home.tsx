@@ -33,10 +33,10 @@ export function LandingBookHome() {
       <HowItWorksSection />
       <ExplainerVideo audience="customer" />
       <LandingBrowseServicesStrip />
+      <CTASection />
       <LandingTestimonialsSection />
       <FAQSection />
       <ContactSection />
-      <CTASection />
     </>
   );
 }
