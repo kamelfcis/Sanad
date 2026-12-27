@@ -74,3 +74,14 @@ test('distance uses the closest selected work governorate and marks it approxima
   expect(result?.distance_km).toBe(0);
   expect(result?.location_is_estimated).toBe(true);
 });
+
+test('registration displays active dashboard categories even without services', async ({ page }) => {
+  await page.route('**/api/services/registration-catalog', route => route.fulfill({ json: [
+    { id: '123e4567-e89b-42d3-a456-426614174000', slug: 'new-category', name_ar: 'تصنيف جديد', name_en: 'New', icon: null, icon_type: null, services: [] },
+  ] }));
+  await page.goto('/auth/register-technician');
+  await page.locator('#registration-category').click();
+  await page.getByRole('option', { name: 'تصنيف جديد' }).click();
+  await expect(page.getByText('لا توجد خدمات مفعلة لهذا التصنيف حاليًا.')).toBeVisible();
+  await expect(page.locator('#registration-category')).toContainText('تصنيف جديد');
+});
