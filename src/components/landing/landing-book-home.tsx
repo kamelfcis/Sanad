@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LandingSupplies } from '@/components/landing/landing-supplies';
 import { ExplainerVideo } from '@/components/shared/explainer-video';
 import { LandingHeroServer } from '@/components/landing/landing-hero-server';
 import { HowItWorksSection } from '@/components/landing/how-it-works';
@@ -30,6 +31,7 @@ export function LandingBookHome() {
   return (
     <>
       <LandingHeroServer />
+      <LandingSupplies />
       <HowItWorksSection />
       <ExplainerVideo audience="customer" />
       <LandingBrowseServicesStrip />

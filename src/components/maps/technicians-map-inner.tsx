@@ -65,7 +65,7 @@ export function TechniciansMapInner({
                 <p className="text-sm text-text-secondary">{tech.specialty}</p>
                 {tech.distanceKm != null && (
                   <p className="mt-1 text-xs text-text-muted">
-                    {formatDistanceKm(tech.distanceKm)} من موقعك
+                    {tech.approximate ? 'حوالي ' : ''}{formatDistanceKm(tech.distanceKm)} من موقعك
                   </p>
                 )}
                 {tech.bookingHref && (

@@ -38,6 +38,9 @@ export const browseTechniciansQuerySchema = paginationPageSchema.extend({
     .transform((value) => value === 'true'),
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
+  radiusKm: z.coerce.number().min(1).max(1000).optional(),
+}).refine(query => query.radiusKm == null || (query.lat != null && query.lng != null), {
+  message: 'حدد موقعك للبحث بالمسافة', path: ['radiusKm'],
 });
 
 export const updateTechnicianProfileSchema = z.object({

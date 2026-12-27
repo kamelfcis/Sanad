@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { useFormatMoney } from '@/hooks/use-site-settings';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Heart, Phone, Star, CalendarCheck, ShieldCheck, WifiOff, FileText } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { TechnicianPhoto } from '@/components/shared/technician-photo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
@@ -44,15 +44,6 @@ export function TechnicianBrowseCard({ technician }: TechnicianBrowseCardProps) 
   const quoteHref = `/customer/quotes/new?contractor_id=${technician.id}${
     technician.specialty_slug ? `&specialty=${encodeURIComponent(technician.specialty_slug)}` : ''
   }`;
-
-  const initials = useMemo(() => {
-    return (technician.full_name ?? 'ص')
-      .split(' ')
-      .map((part) => part[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase();
-  }, [technician.full_name]);
 
   const profileHref = `/technicians/${technician.id}`;
   const bookingHref = buildNewBookingHref({
@@ -93,23 +84,7 @@ export function TechnicianBrowseCard({ technician }: TechnicianBrowseCardProps) 
     >
       <div className="mb-4 flex items-start gap-4">
         <div className="relative shrink-0">
-          <Link href={profileHref} className="block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background">
-            <Avatar
-              className={cn(
-                'h-14 w-14 ring-2 ring-offset-2 ring-offset-background',
-                isOffline ? 'ring-zinc-300 dark:ring-zinc-600' : 'ring-primary/20',
-              )}
-            >
-              <AvatarImage
-                src={technician.avatar_url ?? undefined}
-                alt={displayName}
-                loading="lazy"
-                width={56}
-                height={56}
-              />
-              <AvatarFallback className="bg-primary/10 text-primary">{initials}</AvatarFallback>
-            </Avatar>
-          </Link>
+          <TechnicianPhoto src={technician.avatar_url} name={displayName} />
 
           {/* Presence dot — the card's live signal. */}
           <span className="absolute bottom-0 end-0 flex h-3 w-3">
@@ -202,7 +177,7 @@ export function TechnicianBrowseCard({ technician }: TechnicianBrowseCardProps) 
       <div className="mb-5 grid grid-cols-3 divide-x divide-border rtl:divide-x-reverse rounded-xl bg-muted/50 p-4">
         <div className="px-1 text-center">
           <p className="text-xl font-black text-primary">
-            {technician.starting_price > 0 ? formatMoney(Math.round(technician.starting_price)) : '—'}
+            {isContractor ? 'حسب عرض السعر' : technician.starting_price > 0 ? formatMoney(Math.round(technician.starting_price)) : '—'}
           </p>
           <p className="mt-0.5 text-[11px] text-text-muted">يبدأ من</p>
         </div>

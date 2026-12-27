@@ -28,6 +28,7 @@ export interface RawSkill {
 export interface RawTechnicianRow {
   id: string;
   governorate: string | null;
+  service_governorates?: string[] | null;
   area: string | null;
   location_lat?: number | null;
   location_lng?: number | null;
@@ -109,7 +110,7 @@ function buildBadges(
 
 export function transformBrowseTechnician(
   row: RawTechnicianRow,
-  options: { categorySlug?: string; userLocation?: GeoPoint } = {},
+  options: { categorySlug?: string; userLocation?: GeoPoint; targetGovernorate?: string } = {},
 ): BrowseTechnician | null {
   if (!row.profile) return null;
 
@@ -130,19 +131,29 @@ export function transformBrowseTechnician(
     Number.isFinite(storedLng) &&
     Math.abs(storedLat) <= 90 &&
     Math.abs(storedLng) <= 180;
-  const technicianLocation = hasExactTechnicianLocation
+  const primaryPoint = hasExactTechnicianLocation
     ? { lat: storedLat, lng: storedLng }
     : getGovernorateCentroid(row.governorate);
+  const otherPoints = (row.service_governorates ?? [])
+    .filter(gov => gov !== row.governorate)
+    .map(gov => ({ gov, point: getGovernorateCentroid(gov) }))
+    .filter(item => item.point != null);
   const distanceOrigin = options.userLocation ?? CAIRO_DEFAULT;
+  const target = otherPoints.find(item => item.gov === options.targetGovernorate);
+  let technicianLocation = target?.point ?? primaryPoint;
+  let estimatedLocation = Boolean(target) || !hasExactTechnicianLocation;
+  if (!options.targetGovernorate && options.userLocation) {
+    for (const item of otherPoints) {
+      if (!item.point) continue;
+      const distance = (point: GeoPoint) => haversineDistanceKm(distanceOrigin.lat, distanceOrigin.lng, point.lat, point.lng);
+      if (!technicianLocation || distance(item.point) < distance(technicianLocation)) {
+        technicianLocation = item.point;
+        estimatedLocation = true;
+      }
+    }
+  }
   const distanceKm = technicianLocation
-    ? Math.round(
-        haversineDistanceKm(
-          distanceOrigin.lat,
-          distanceOrigin.lng,
-          technicianLocation.lat,
-          technicianLocation.lng,
-        ) * 10,
-      ) / 10
+    ? Math.round(haversineDistanceKm(distanceOrigin.lat, distanceOrigin.lng, technicianLocation.lat, technicianLocation.lng) * 10) / 10
     : null;
 
   return {
@@ -158,13 +169,14 @@ export function transformBrowseTechnician(
     is_available: isAvailable,
     average_rating: averageRating,
     completed_jobs: completedJobs,
-    starting_price: startingPrice,
+    starting_price: row.provider_role === 'contractor' ? 0 : startingPrice,
     distance_km: distanceKm,
     distance_is_estimated:
-      distanceKm != null && (!options.userLocation || !hasExactTechnicianLocation),
+      distanceKm != null && (!options.userLocation || estimatedLocation),
+    location_is_estimated: estimatedLocation,
     response_time_minutes: responseMinutes,
-    location_lat: row.location_lat ?? null,
-    location_lng: row.location_lng ?? null,
+    location_lat: technicianLocation?.lat ?? null,
+    location_lng: technicianLocation?.lng ?? null,
     badges: buildBadges(row, averageRating, responseMinutes),
     primary_service_id: primary.serviceId,
     provider_role: row.provider_role === 'contractor' ? 'contractor' : 'technician',

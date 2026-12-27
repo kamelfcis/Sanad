@@ -72,12 +72,13 @@ const technicianRegisterFields = z.object({
       required_error: 'اختر المحافظة',
       invalid_type_error: 'اختر المحافظة',
     }),
-    area: z.string().min(1, 'المنطقة / الحي مطلوب').max(120, 'المنطقة طويلة جداً'),
+    serviceGovernorates: z.array(z.enum(governorateValues)).max(governorateValues.length).optional(),
+    area: z.string().max(120, 'المنطقة طويلة جداً'),
     startingPrice: z.coerce
       .number()
-      .min(1, 'سعر بداية الخدمة مطلوب')
+      .min(0, 'السعر غير صالح')
       .max(999999, 'السعر مرتفع جداً'),
-    workingHours: z.string().min(1, 'ساعات العمل مطلوبة').max(120, 'ساعات العمل طويلة جداً'),
+    workingHours: z.string().max(120, 'ساعات العمل طويلة جداً'),
     bio: z.string().min(20, 'اكتب نبذة لا تقل عن 20 حرف').max(500, 'النبذة طويلة جداً'),
 });
 
@@ -94,7 +95,16 @@ function refineTechnicianRegistration(
         ctx.addIssue({ code: 'custom', path: ['serviceIds'], message: 'اختر خدمة واحدة على الأقل من التصنيف' });
       }
     }
-    if (data.providerRole === 'technician') return;
+    if (data.providerRole === 'technician') {
+      if (data.serviceGovernorates && (new Set(data.serviceGovernorates).size !== data.serviceGovernorates.length ||
+          (data.serviceGovernorates.length > 0 && !data.serviceGovernorates.includes(data.governorate as (typeof governorateValues)[number])))) {
+        ctx.addIssue({ code: 'custom', path: ['serviceGovernorates'], message: 'راجع المحافظات المختارة' });
+      }
+      if (!data.area.trim()) ctx.addIssue({ code: 'custom', path: ['area'], message: 'المنطقة / الحي مطلوب' });
+      if (data.startingPrice < 1) ctx.addIssue({ code: 'custom', path: ['startingPrice'], message: 'سعر بداية الخدمة مطلوب' });
+      if (!data.workingHours.trim()) ctx.addIssue({ code: 'custom', path: ['workingHours'], message: 'ساعات العمل مطلوبة' });
+      return;
+    }
 
     if (!data.contractorKind) {
       ctx.addIssue({

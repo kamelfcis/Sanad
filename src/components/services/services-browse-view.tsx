@@ -66,12 +66,25 @@ export function ServicesBrowseView({ initialBrowse }: ServicesBrowseViewProps) {
       availableOnly: filters.availableOnly || undefined,
       lat: isLocationFallback ? undefined : userLocation.lat,
       lng: isLocationFallback ? undefined : userLocation.lng,
+      radiusKm: isLocationFallback ? undefined : filters.radiusKm ?? undefined,
       limit: 24,
     }),
     [filters, isLocationFallback, searchQuery, userLocation],
   );
 
   const { data, isLoading, error, refetch } = useBrowseTechnicians(queryFilters, initialBrowse);
+
+  const mapParams = new URLSearchParams();
+  if (filters.specialty) mapParams.set('category', filters.specialty);
+  if (filters.serviceId) mapParams.set('serviceId', filters.serviceId);
+  if (filters.providerRole) mapParams.set('providerRole', filters.providerRole);
+  if (filters.governorate) mapParams.set('governorate', filters.governorate);
+  if (filters.radiusKm) mapParams.set('radiusKm', String(filters.radiusKm));
+  if (searchQuery.trim()) mapParams.set('q', searchQuery.trim());
+  if (!isLocationFallback) {
+    mapParams.set('lat', String(userLocation.lat));
+    mapParams.set('lng', String(userLocation.lng));
+  }
 
   const handleFilterChange = (patch: Partial<ServicesBrowseFiltersState>) => {
     setFilters((current) => ({ ...current, ...patch }));
@@ -108,6 +121,7 @@ export function ServicesBrowseView({ initialBrowse }: ServicesBrowseViewProps) {
       </div>
 
       <ServicesBrowseFilters filters={filters} onChange={handleFilterChange} />
+      {filters.radiusKm && isLocationFallback && <p role="status">حدد موقعك لتفعيل البحث بالمسافة.</p>}
 
       {isLocationFallback && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-text-secondary">
@@ -125,15 +139,8 @@ export function ServicesBrowseView({ initialBrowse }: ServicesBrowseViewProps) {
         <p className="text-sm font-medium text-text-secondary md:text-base">
           {isLoading ? '...' : `${data?.total ?? 0} صنايعي مطابق لبحثك`}
         </p>
-        <Button
-          type="button"
-          variant="outline"
-          disabled
-          className="gap-2 self-start sm:self-auto"
-          title="قريباً"
-        >
-          <Map className="h-4 w-4" />
-          شوف على الخريطة
+        <Button asChild variant="outline" className="gap-2 self-start sm:self-auto">
+          <Link href={'/services/map?' + mapParams.toString()}><Map className="h-4 w-4" /> شوف على الخريطة</Link>
         </Button>
       </div>
 
@@ -165,11 +172,7 @@ export function ServicesBrowseView({ initialBrowse }: ServicesBrowseViewProps) {
         <div className="mt-10 rounded-2xl border border-dashed border-border bg-muted/30 px-6 py-16 text-center">
           <p className="text-lg font-semibold text-text-primary">مفيش صنايعي مطابق للبحث</p>
           <p className="mt-2 text-sm text-text-secondary">
-            جرّب تغيّر الفلاتر أو{' '}
-            <Link href="/auth/register-technician" className="font-medium text-primary hover:underline">
-              سجّل كصنايعي
-            </Link>
-            .
+            جرّب تغيّر الفلاتر أو نطاق البحث.
           </p>
         </div>
       ) : (

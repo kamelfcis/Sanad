@@ -75,7 +75,7 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
     return pathname === href;
   };
 
-  const bookHref = profile ? '/customer/bookings/new' : '/auth/register';
+  const bookHref = pathname === '/' ? '/auth/role-selection' : profile ? '/customer/bookings/new' : '/auth/register';
   const lightOnHero = overHero && !scrolled;
 
   return (
@@ -207,7 +207,7 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
 
             <Link href={bookHref}>
               <Button className="relative h-9 shrink-0 overflow-hidden bg-gradient-to-br from-primary to-accent px-3 text-sm font-bold text-primary-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-primary/20 active:scale-[0.97] sm:px-4 md:h-10 md:px-5">
-                <span className="whitespace-nowrap">{en ? 'Book a service' : 'احجز خدمة'}</span>
+                <span className="whitespace-nowrap">{pathname === '/' ? (en ? 'Join Sanad' : 'انضم لسند') : (en ? 'Book a service' : 'احجز خدمة')}</span>
               </Button>
             </Link>
 

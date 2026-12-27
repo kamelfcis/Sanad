@@ -13,6 +13,7 @@ import { createServiceRoleClient } from '@/lib/supabase/admin';
 const BROWSE_SELECT = `
   id,
   governorate,
+  service_governorates,
   area,
   location_lat,
   location_lng,
@@ -45,12 +46,17 @@ export async function listBrowseTechnicians(
   query: BrowseQuery,
 ): Promise<BrowseTechniciansResponse> {
   const supabase = createServiceRoleClient();
-  const { data, error } = await supabase
+  const fetchRows = (select: string) => supabase
     .from('technician_profiles')
-    .select(BROWSE_SELECT)
+    .select(select)
     .eq('verification_status', 'verified')
     .eq('is_available', true)
     .eq('is_demo', false);
+  let result = await fetchRows(BROWSE_SELECT);
+  if (result.error && ['42703', 'PGRST204'].includes(result.error.code)) {
+    result = await fetchRows(BROWSE_SELECT.replace('  service_governorates,\n', ''));
+  }
+  const { data, error } = result;
 
   if (error) {
     throw new Error(error.message);
@@ -169,7 +175,7 @@ export async function listBrowseTechnicians(
       const terms = (row.skills ?? []).flatMap(({ services }) => [
         services?.name_ar, services?.name_en, services?.service_categories?.name_ar, services?.service_categories?.name_en,
       ]);
-      return [row.profile?.full_name, row.area, row.governorate, ...terms].some(term => term?.toLowerCase().includes(searchQuery));
+      return [row.profile?.full_name, row.area, row.governorate, ...(row.service_governorates ?? []), ...terms].some(term => term?.toLowerCase().includes(searchQuery));
     });
   }
 
@@ -178,12 +184,18 @@ export async function listBrowseTechnicians(
       transformBrowseTechnician(row, {
         categorySlug,
         userLocation,
+        targetGovernorate: governorate,
       }),
     )
     .filter((item): item is NonNullable<typeof item> => item != null);
 
+  if (query.radiusKm != null) {
+    technicians = technicians.filter(item => item.distance_km != null && item.distance_km <= query.radiusKm!);
+  }
+
   if (governorate) {
-    technicians = technicians.filter((item) => item.governorate === governorate);
+    const matchingIds = new Set(rows.filter(row => row.governorate === governorate || row.service_governorates?.includes(governorate)).map(row => row.id));
+    technicians = technicians.filter(item => matchingIds.has(item.id));
   }
 
   if (availableOnly) {

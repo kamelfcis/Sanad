@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useGovernorates } from '@/hooks/use-governorates';
 import { useServiceCatalog } from '@/hooks/use-service-catalog';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -67,6 +68,7 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
   const router = useRouter();
   const searchParams = useSearchParams();
   const asContractor = searchParams.get('as') === 'contractor';
+  const governorates = useGovernorates();
   const lockedRole = asContractor ? 'contractor' : 'technician';
   const supabase = createClient();
   const { profile, setUser, setProfile } = useAuthStore();
@@ -82,7 +84,7 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
     resolver: zodResolver(isCompleteMode ? technicianCompleteSchema : technicianRegisterSchema),
     defaultValues: {
       yearsExperience: 0,
-      startingPrice: 100,
+      startingPrice: asContractor ? 0 : 100,
       fullName: profile?.full_name ?? '',
       phone: '',
       nationalId: '',
@@ -94,6 +96,7 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
       categoryId: '',
       serviceIds: [],
       governorate: '' as TechnicianRegisterInput['governorate'],
+      serviceGovernorates: [],
       area: '',
       workingHours: '',
       bio: '',
@@ -175,6 +178,7 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
     }
     formData.append('yearsExperience', String(data.yearsExperience));
     formData.append('governorate', data.governorate);
+    data.serviceGovernorates?.forEach(gov => formData.append('serviceGovernorates', gov));
     formData.append('area', data.area);
     formData.append('startingPrice', String(data.startingPrice));
     formData.append('workingHours', data.workingHours);
@@ -521,8 +525,27 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label>المحافظة</Label>
+          {!isContractor ? <fieldset className="space-y-2 sm:col-span-2">
+            <legend className="font-medium">المحافظات اللي بتدور على شغل فيها</legend>
+            <p className="text-sm text-muted-foreground">علّم على محافظة واحدة أو أكتر.</p>
+            <Controller name="serviceGovernorates" control={control} render={({ field }) => (
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+                {(governorates.data?.map(item => item.name) ?? EGYPT_GOVERNORATES).map(gov => {
+                  const selected = (field.value ?? []) as string[];
+                  return <label key={gov} className="flex items-center gap-2 rounded-lg border p-2">
+                    <input type="checkbox" checked={selected.includes(gov)} onChange={event => {
+                      const next = event.target.checked ? [...selected, gov] : selected.filter(item => item !== gov);
+                      field.onChange(next);
+                      setValue('governorate', (next[0] ?? '') as TechnicianRegisterInput['governorate'], { shouldValidate: true });
+                    }} />{gov}
+                  </label>;
+                })}
+              </div>
+            )} />
+            {errors.governorate && <p className="text-xs text-destructive">{errors.governorate.message}</p>}
+            {errors.serviceGovernorates && <p className="text-xs text-destructive">راجع المحافظات المختارة</p>}
+          </fieldset> : <div className="space-y-2">
+            <Label htmlFor="governorate">{isContractor ? 'المحافظة اللي بتدور على شغل فيها' : 'المحافظة'}</Label>
             <Controller
               name="governorate"
               control={control}
@@ -532,7 +555,7 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
                     <SelectValue placeholder="اختر المحافظة" />
                   </SelectTrigger>
                   <SelectContent>
-                    {EGYPT_GOVERNORATES.map((gov) => (
+                    {(governorates.data?.map(item => item.name) ?? EGYPT_GOVERNORATES).map((gov) => (
                       <SelectItem key={gov} value={gov}>
                         {gov}
                       </SelectItem>
@@ -544,8 +567,9 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
             {errors.governorate && (
               <p className="text-xs text-destructive">{errors.governorate.message}</p>
             )}
-          </div>
+          </div>}
 
+          {!isContractor && <>
           <div className="space-y-2">
             <Label htmlFor="area">المنطقة / الحي</Label>
             <Input
@@ -584,6 +608,7 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
               <p className="text-xs text-destructive">{errors.workingHours.message}</p>
             )}
           </div>
+          </>}
         </div>
 
         <div className="space-y-2">

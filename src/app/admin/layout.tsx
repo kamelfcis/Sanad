@@ -11,7 +11,7 @@ import { AdminI18nProvider, useAdminT } from '@/lib/i18n/admin/use-admin-t';
 import { cn } from '@/lib/utils/cn';
 import {
   LayoutDashboard, ClipboardList, Users, Wrench, FolderTree, UserCog,
-  Star, History, Settings, Menu, X, ChevronLeft, ChevronRight, Banknote, Images, MessageSquareWarning,
+  Star, History, Settings, Menu, X, ChevronLeft, ChevronRight, Banknote, Images, MessageSquareWarning, Package,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DashboardSessionManager } from '@/components/shared/dashboard-session-manager';
@@ -29,6 +29,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     { label: t('nav.technicians'), href: '/admin/technicians', icon: Users },
     { label: t('nav.customers'), href: '/admin/customers', icon: UserCog },
     { label: t('nav.services'), href: '/admin/services', icon: Wrench },
+    { label: 'إدارة الموردين', href: '/admin/suppliers', icon: Package },
     { label: t('nav.categories'), href: '/admin/categories', icon: FolderTree },
     { label: t('nav.heroSlides'), href: '/admin/hero-slides', icon: Images },
     { label: t('nav.reviews'), href: '/admin/reviews', icon: Star },

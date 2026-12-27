@@ -47,7 +47,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
   const pathname = usePathname();
   const { profile } = useAuthStore();
 
-  const bookHref = profile ? '/customer/bookings/new' : '/auth/register';
+  const bookHref = pathname === '/' ? '/auth/role-selection' : profile ? '/customer/bookings/new' : '/auth/register';
 
   return (
     <AnimatePresence>
@@ -193,7 +193,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
               </div>
               <Link href={bookHref} onClick={onClose}>
                 <Button className="h-12 w-full bg-gradient-to-br from-primary to-accent text-base font-bold text-primary-foreground shadow-sm transition-all duration-200 hover:shadow-md hover:shadow-primary/20 active:scale-[0.98]">
-                  {en ? 'Book a service' : 'احجز خدمة'}
+                  {pathname === '/' ? (en ? 'Join Sanad' : 'انضم لسند') : (en ? 'Book a service' : 'احجز خدمة')}
                 </Button>
               </Link>
             </div>

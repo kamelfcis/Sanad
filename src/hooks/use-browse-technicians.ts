@@ -22,6 +22,7 @@ export interface BrowseTechniciansFilters {
   availableOnly?: boolean;
   lat?: number;
   lng?: number;
+  radiusKm?: number;
   page?: number;
   limit?: number;
 }
@@ -45,6 +46,7 @@ async function fetchBrowseTechnicians(
   if (filters.availableOnly) params.set('availableOnly', 'true');
   if (filters.lat != null) params.set('lat', String(filters.lat));
   if (filters.lng != null) params.set('lng', String(filters.lng));
+  if (filters.radiusKm != null) params.set('radiusKm', String(filters.radiusKm));
   if (filters.page) params.set('page', String(filters.page));
   if (filters.limit) params.set('limit', String(filters.limit));
 
@@ -62,6 +64,7 @@ async function fetchBrowseTechnicians(
 export function useBrowseTechnicians(
   filters: BrowseTechniciansFilters,
   initialData?: BrowseTechniciansResponse,
+  enabled = true,
 ) {
   const isDefaultQuery =
     !filters.search &&
@@ -82,6 +85,7 @@ export function useBrowseTechnicians(
     filters.lng == null;
 
   return useQuery({
+    enabled,
     queryKey: ['browse-technicians', filters],
     queryFn: () => fetchBrowseTechnicians(filters),
     staleTime: 0,

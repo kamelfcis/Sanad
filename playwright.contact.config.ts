@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: 'contact-registration-updates.spec.ts',
+  testMatch: ['contact-registration-updates.spec.ts', 'suppliers-nearby.spec.ts', 'technician-public-photo.spec.ts', 'governorates-registration.spec.ts'],
   workers: 1,
   use: {
     baseURL: 'http://127.0.0.1:3987',
@@ -16,4 +16,7 @@ export default defineConfig({
     timeout: 120000,
   },
 });
+
+
+
 

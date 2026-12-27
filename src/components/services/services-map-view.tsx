@@ -39,6 +39,8 @@ function buildMapQuery(
   const params = new URLSearchParams();
   if (filters.specialty) params.set('category', filters.specialty);
   if (filters.serviceId) params.set('serviceId', filters.serviceId);
+  if (filters.providerRole) params.set('providerRole', filters.providerRole);
+  if (filters.radiusKm) params.set('radiusKm', String(filters.radiusKm));
   if (filters.governorate) params.set('governorate', filters.governorate);
   if (filters.sort !== 'distance') params.set('sort', filters.sort);
   if (filters.maxPrice !== 500) params.set('maxPrice', String(filters.maxPrice));
@@ -69,6 +71,8 @@ export function ServicesMapView() {
     ...DEFAULT_FILTERS,
     specialty: urlSpecialty,
     serviceId: searchParams.get('serviceId'),
+    providerRole: searchParams.get('providerRole'),
+    radiusKm: [5, 10, 25, 50, 100].includes(Number(searchParams.get('radiusKm'))) ? Number(searchParams.get('radiusKm')) : null,
     governorate: urlGovernorate,
     sort: 'distance',
   }));
@@ -102,6 +106,7 @@ export function ServicesMapView() {
       availableOnly: filters.availableOnly || undefined,
       lat: distanceOrigin?.lat,
       lng: distanceOrigin?.lng,
+      radiusKm: distanceOrigin ? filters.radiusKm ?? undefined : undefined,
       limit: 100,
     }),
     [distanceOrigin, filters, searchQuery, urlGovernorate, urlSearch, urlSpecialty],
@@ -180,11 +185,7 @@ export function ServicesMapView() {
         <div className="mt-6 rounded-2xl border border-dashed border-border bg-muted/30 px-6 py-16 text-center">
           <p className="text-lg font-semibold text-text-primary">مفيش صنايعي على الخريطة</p>
           <p className="mt-2 text-sm text-text-secondary">
-            جرّب تغيّر الفلاتر أو{' '}
-            <Link href="/auth/register-technician" className="font-medium text-primary hover:underline">
-              سجّل كصنايعي
-            </Link>
-            .
+            جرّب تغيّر الفلاتر أو نطاق البحث.
           </p>
         </div>
       ) : (

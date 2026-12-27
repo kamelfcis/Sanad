@@ -6,7 +6,7 @@ import { Navbar } from '@/components/layout/navbar';
 import { FooterSection } from '@/components/landing/footer';
 import { ReviewCard } from '@/components/shared/review-card';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { TechnicianPhoto } from '@/components/shared/technician-photo';
 import { pageMetadata } from '@/lib/seo';
 import { createServiceRoleClient, isServiceRoleConfigured } from '@/lib/supabase/admin';
 import { transformBrowseTechnician, type RawTechnicianRow } from '@/lib/technicians/browse';
@@ -100,17 +100,11 @@ export default async function PublicTechnicianProfilePage({ params }: PageProps)
   if (!payload) notFound();
 
   const { technician, reviews, bio, years, hours } = payload;
-  const profileHref = `/technicians/${technician.id}`;
   const bookingHref = buildNewBookingHref({
     serviceId: technician.primary_service_id,
     technicianId: technician.id,
   });
-  const initials = (technician.full_name ?? 'ص')
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+
 
   return (
     <>
@@ -118,10 +112,7 @@ export default async function PublicTechnicianProfilePage({ params }: PageProps)
       <main id="main-content" className="min-h-screen bg-background pt-20 md:pt-24" dir="rtl">
         <div className="container max-w-3xl space-y-8 py-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-            <Avatar className="h-20 w-20">
-              <AvatarImage src={technician.avatar_url ?? undefined} alt={technician.full_name ?? 'صنايعي'} width={80} height={80} />
-              <AvatarFallback>{initials}</AvatarFallback>
-            </Avatar>
+            <TechnicianPhoto src={technician.avatar_url} name={technician.full_name} size="large" />
             <div className="min-w-0 flex-1">
               <h1 className="text-2xl font-bold text-text-primary">{technician.full_name}</h1>
               <p className="mt-1 text-text-secondary">

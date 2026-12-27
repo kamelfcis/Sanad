@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect } from 'react';
+import { useGovernorates } from '@/hooks/use-governorates';
 import { useServiceCatalog } from '@/hooks/use-service-catalog';
 import { CategoryIconDisplay } from '@/components/shared/category-icon-display';
 import {
@@ -36,6 +36,7 @@ export interface ServicesBrowseFiltersState {
   capacityTier: string | null;
   teamSize: number | null;
   governorate: string | null;
+  radiusKm?: number | null;
   sort: SortValue;
   maxPrice: number;
   availableOnly: boolean;
@@ -84,6 +85,7 @@ function SpecialtyChip({
 
 export function ServicesBrowseFilters({ filters, onChange }: ServicesBrowseFiltersProps) {
   const catalog = useServiceCatalog();
+  const governorates = useGovernorates();
   const categories = catalog.data ?? [];
   const scoped = filters.specialty ? categories.filter(c => c.slug === filters.specialty) : categories;
   useEffect(() => {
@@ -100,15 +102,6 @@ export function ServicesBrowseFilters({ filters, onChange }: ServicesBrowseFilte
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-end">
-        <Link
-          href="/auth/register-technician"
-          className="text-sm font-semibold text-secondary transition-opacity hover:opacity-80"
-        >
-          انضم كصنايعي
-        </Link>
-      </div>
-
       {/* Specialty chips — two-row grid (reference layout) */}
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6 md:gap-2.5">
         <SpecialtyChip
@@ -271,13 +264,22 @@ export function ServicesBrowseFilters({ filters, onChange }: ServicesBrowseFilte
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">كل المحافظات</SelectItem>
-              {EGYPT_GOVERNORATES.map((gov) => (
+              {(governorates.data?.map(item => item.name) ?? EGYPT_GOVERNORATES).map((gov) => (
                 <SelectItem key={gov} value={gov}>
                   {gov}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+        </div>
+
+        <div className="min-w-[140px] flex-1 space-y-2">
+          <Label htmlFor="radius-filter">المسافة بالكيلومتر</Label>
+          <select id="radius-filter" className="h-10 w-full rounded-xl border bg-card px-3"
+            value={filters.radiusKm ?? ''} onChange={event => onChange({ radiusKm: event.target.value ? Number(event.target.value) : null })}>
+            <option value="">كل المسافات</option>
+            {[5, 10, 25, 50, 100].map(km => <option key={km} value={km}>{km} كم</option>)}
+          </select>
         </div>
 
         <div className="min-w-[140px] flex-1 space-y-2">

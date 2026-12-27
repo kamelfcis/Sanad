@@ -23,6 +23,7 @@ export type TechnicianRegistrationData = {
   teamSize?: number | null;
   yearsExperience: number;
   governorate: string;
+  serviceGovernorates?: string[];
   area: string;
   startingPrice: number;
   workingHours: string;
@@ -106,15 +107,16 @@ export async function upsertTechnicianRegistration(
       )
     : 'specialist';
 
-  const { error: techProfileError } = await supabase.from('technician_profiles').upsert({
+  const technicianProfile = {
     id: userId,
     bio: data.bio,
     years_experience: data.yearsExperience,
     national_id: data.nationalId,
     governorate: data.governorate,
-    area: data.area,
-    starting_price: data.startingPrice,
-    working_hours: data.workingHours,
+    service_governorates: !isContractor && data.serviceGovernorates?.length ? data.serviceGovernorates : [data.governorate],
+    area: isContractor ? null : data.area,
+    starting_price: isContractor ? null : data.startingPrice,
+    working_hours: isContractor ? null : data.workingHours,
     provider_role: data.providerRole,
     contractor_kind: contractorKind,
     capacity_tier: isContractor ? data.capacityTier ?? 'none' : 'none',
@@ -126,8 +128,14 @@ export async function upsertTechnicianRegistration(
     verification_docs: [idCardPhotoUrl, idCardBackPhotoUrl],
     verification_status: 'pending',
     is_available: false,
-  });
-
+  };
+  let { error: techProfileError } = await supabase.from('technician_profiles').upsert(technicianProfile);
+  if (techProfileError && ['42703', 'PGRST204'].includes(techProfileError.code)) {
+    if ((data.serviceGovernorates?.length ?? 0) > 1) return { error: 'اختيار عدة محافظات يحتاج تحديث قاعدة البيانات.' };
+    const { service_governorates: omitted, ...legacyProfile } = technicianProfile;
+    void omitted;
+    ({ error: techProfileError } = await supabase.from('technician_profiles').upsert(legacyProfile));
+  }
   if (techProfileError) return { error: techProfileError.message };
 
   const contractorService = isContractor && !data.serviceIds?.length ? await resolveServiceIdForSpecialty(supabase, data.specialty) : null;
@@ -138,7 +146,7 @@ export async function upsertTechnicianRegistration(
       serviceIds.map((id) => ({
         technician_id: userId,
         service_id: id,
-        price_override: data.startingPrice,
+        price_override: isContractor ? null : data.startingPrice,
         is_active: true,
       })),
       { onConflict: 'technician_id,service_id' },
