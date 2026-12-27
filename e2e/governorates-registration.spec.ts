@@ -25,7 +25,7 @@ test('governorates API and water filter catalog are available', async ({ request
   const governorates = await response.json();
   expect(governorates.map((item: { name: string }) => item.name)).toContain('الجيزة');
   const catalog = await (await request.get('/api/services/registration-catalog')).json();
-  expect(catalog.find((item: { slug: string }) => item.slug === 'water-filters')?.services.length).toBeGreaterThan(0);
+  expect(catalog.find((item: { slug: string }) => item.slug === 'water-filter')?.services.length).toBeGreaterThan(0);
 });
 
 test('technician can check two governorates and select water filters', async ({ page }) => {
@@ -35,7 +35,7 @@ test('technician can check two governorates and select water filters', async ({ 
   await expect(page.getByRole('checkbox', { name: 'القاهرة', exact: true })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'الجيزة', exact: true })).toBeChecked();
   await page.locator('#registration-category').click();
-  await page.getByRole('option', { name: 'فلاتر المياه' }).click();
+  await page.getByRole('option', { name: 'فلتر مياه' }).click();
   await expect(page.getByText('تركيب وصيانة فلاتر المياه', { exact: true })).toBeVisible();
 });
 

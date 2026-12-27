@@ -117,12 +117,12 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
   const isContractor = lockedRole === 'contractor';
   const categoryId = useWatch({ control, name: 'categoryId' });
   const catalog = useServiceCatalog();
-  const availableCategories = catalog.data?.filter(item => item.services.length);
+  const availableCategories = catalog.data;
   const category = catalog.data?.find((item) => item.id === categoryId);
   const selectedServices = useWatch({ control, name: 'serviceIds' });
   useEffect(() => {
     if (!catalog.data || !categoryId) return;
-    if (!category?.services.length) {
+    if (!category) {
       setValue('categoryId', '');
       setValue('serviceIds', []);
       return;
@@ -494,7 +494,8 @@ export function TechnicianRegistrationForm({ mode = 'signup' }: TechnicianRegist
               {catalog.isError && <p role="alert">تعذر تحميل التصنيفات. <button type="button" className="underline" onClick={() => catalog.refetch()}>إعادة المحاولة</button></p>}
               {catalog.isSuccess && !availableCategories?.length && <p role="status">لا توجد خدمات متاحة للتسجيل حاليًا.</p>}
               {errors.categoryId && <p className="text-xs text-destructive">{errors.categoryId.message}</p>}
-              {category && <fieldset className="space-y-2">
+              {category && !category.services.length && <p role="status">لا توجد خدمات مفعلة لهذا التصنيف حاليًا.</p>}
+              {category && category.services.length > 0 && <fieldset className="space-y-2">
                 <legend className="mb-2 text-sm font-medium">الخدمات التي تقدمها (اختر واحدة أو أكثر)</legend>
                 <Controller name="serviceIds" control={control} render={({ field }) => (
                   <div className="grid gap-2 sm:grid-cols-2">{category.services.map((service) => {
